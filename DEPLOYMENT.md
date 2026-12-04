@@ -127,6 +127,10 @@ Bills always print through the browser print window. To print straight to the sh
 
 Network (IP, port 9100) ESC/POS printers print ASCII only (₹ as "Rs."); printers installed in Windows print any script.
 Jobs not picked up in 10 minutes expire and the till shows that; the browser print button is always offered too.
+Without internet the till on the helper's own computer hands receipts to the helper at `http://127.0.0.1:17777`
+(only pages from origins in `CORS_ORIGINS` / `QR_PUBLIC_BASE_URL` are accepted; printer settings are kept on the
+computer). Tills on other devices print through the browser while offline. Chrome/Edge may ask once to allow access
+to apps on this device.
 Helper log: `%LOCALAPPDATA%TaskooraPrinterhelper.log`. Remove: run the script with `-Uninstall`.
 
 ## 6. Marketing: WhatsApp and SMS

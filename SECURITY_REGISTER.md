@@ -148,3 +148,6 @@ Frontend (AdminCore): leave `REACT_APP_BACKEND_URL` unset on Vercel so `/api` go
 - A helper only claims jobs of its own business and its own id; receipts are built on the server from the bill after
   the user's outlet scope is checked (403 otherwise). Managing helpers needs the `settings` permission.
 - Print jobs expire after 10 minutes and are deleted after 7 days.
+- Offline printing: the helper listens on 127.0.0.1 only (port 17777) and answers only requests whose Origin is one
+  of the POS origins the server sent it (CORS_ORIGINS, QR_PUBLIC_BASE_URL); other web pages get 403. Requests are
+  capped at 1 MB. The till uses it only for a helper that is in its own business's saved helper list.

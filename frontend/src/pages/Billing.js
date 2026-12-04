@@ -1115,6 +1115,8 @@ export const Billing = () => {
       setReceipt({
         id: provisionalId,
         offline: true,
+        outlet_id: payload.outlet_id || null,
+        created_at: new Date().toISOString(),
         items: payload.items,
         subtotal,
         tax,

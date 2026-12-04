@@ -87,6 +87,7 @@ export function PrinterHelpers() {
     <div className="cf-settings-card" data-testid="printer-helpers">
       <div className="cf-settings-card__title">Receipt printers</div>
       <p className="cf-card__meta">Print bills straight to the shop's printer, without the print window. A small helper runs on the computer the printer is connected to. Without a helper, bills print through the browser as before.</p>
+      <p className="cf-card__meta">Without internet, the till on the helper's own computer still prints straight to the printer (including offline bills). The first time, the browser may ask to allow access to this device: choose Allow.</p>
       {(helpers || []).map((helper) => (
         <div key={helper.id} className="cf-card cf-card--padded" style={{ marginBottom: 10 }} data-testid="printer-helper">
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>

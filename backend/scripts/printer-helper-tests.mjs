@@ -6,17 +6,18 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { promisify } from "node:util";
 // The helper calls this test's own server, so it must run without blocking this process.
 const runHelper = (env) => promisify(execFile)("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", helperScript, "-Once"], { env, timeout: 120000 });
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import app from "../src/app.js";
 import prisma from "../src/database/prisma/client.js";
 import { connectDatabase } from "../src/config/db.js";
 import { usersService } from "../src/core/users/users.service.js";
 import { printerService } from "../src/services/printer/printer.service.js";
+import { buildReceiptLayout } from "../src/core/printer/receipt-layout.js";
 import { stopRealtime } from "../src/services/realtime/realtime.service.js";
 
 const suffix = randomUUID().slice(0, 8), id = `prn-${suffix}`, other = `prn2-${suffix}`, password = randomUUID();
@@ -127,12 +128,42 @@ try {
     const bytes = Buffer.concat(received);
     eq((await printerService.getPrintJob(test.data.job_id, id)).status, "completed");
     eq([bytes.includes(Buffer.from("Printer helper connected")), bytes.includes(Buffer.from([0x1d, 0x56, 0x42, 0x00])), bytes.includes(Buffer.from("Rs.1,234.50"))], [true, true, true], "ESC/POS text, rupees as Rs. and a paper cut");
+
+    // No internet: the till on the same computer hands the receipt to the helper directly. The helper keeps its
+    // printer settings from the last connection and only accepts the POS site's own pages.
+    await call("PUT", `/api/printer/helpers/${helperId}`, { mode: "windows", printer_name: "Microsoft Print to PDF", paper_mm: 80, copies: 1 }, ownerH);
+    await runHelper(env);
+    const saved = JSON.parse(readFileSync(path.join(appData, "TaskooraPrinter", "settings.json"), "utf8").replace(/^﻿/, ""));
+    const origin = saved.local_origins?.[0];
+    eq([saved.mode, saved.printer_name, Boolean(origin)], ["windows", "Microsoft Print to PDF", true], "settings kept on the computer for offline use");
+    const configPath = path.join(appData, "TaskooraPrinter", "config.json");
+    const config = JSON.parse(readFileSync(configPath, "utf8").replace(/^﻿/, ""));
+    writeFileSync(configPath, JSON.stringify({ ...config, server: "http://127.0.0.1:9" }));
+    const offlinePdf = path.join(temp, "offline.pdf"), localPort = 17000 + Math.floor(Math.random() * 900);
+    const helperProcess = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", helperScript], { env: { ...env, TASKOORA_PRINT_TO_FILE: offlinePdf, TASKOORA_LOCAL_PORT: String(localPort) }, stdio: "ignore" });
+    try {
+      const local = `http://127.0.0.1:${localPort}`;
+      let status = null;
+      for (let attempt = 0; attempt < 60 && !status; attempt++) {
+        status = await fetch(`${local}/status`, { headers: { origin } }).then((response) => response.json()).catch(() => null);
+        if (!status) await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      eq([status?.agent_id, status?.server_connected, status?.printer_name], [helperId, false, "Microsoft Print to PDF"], "the helper answers the till without internet");
+      eq((await fetch(`${local}/status`)).status, 403, "requests without the POS origin are refused");
+      eq((await fetch(`${local}/print`, { method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: "{}" })).status, 403, "other web pages cannot print");
+      const preflight = await fetch(`${local}/print`, { method: "OPTIONS", headers: { origin, "access-control-request-private-network": "true" } });
+      eq([preflight.status, preflight.headers.get("access-control-allow-origin"), preflight.headers.get("access-control-allow-private-network")], [204, origin, "true"], "browser preflight allowed for the POS only");
+      const layout = buildReceiptLayout({ bill: { id: "OFF-1", items: [{ name: "Masala Dosa", quantity: 1, price: 90 }], subtotal: 90, total: 90, payment_type: "Cash" }, profile: { shopName: "Printer Cafe" } });
+      const printed = await fetch(`${local}/print`, { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ layout, title: "Receipt OFF-1" }) });
+      eq([printed.status, (await printed.json()).status], [200, "completed"], "an offline bill printed straight away");
+      assert.ok(existsSync(offlinePdf) && statSync(offlinePdf).size > 1000, "the offline receipt reached the printer"); checks++;
+    } finally { helperProcess.kill(); }
   } else console.log("Windows helper run skipped (needs Windows PowerShell and Microsoft Print to PDF).");
 
   // Removing a helper signs it out.
   eq((await call("DELETE", `/api/printer/helpers/${helperId}`, null, ownerH)).status, 200);
   eq((await call("POST", "/api/printer/agent/heartbeat", {}, agent)).status, 401);
-  console.log(`Printer helpers passed (${checks} checks): pairing, sign-in, outlet scope, receipts from bills, expiry, recovery, isolation${windowsHelper ? ", real Windows printing (PDF) and network ESC/POS" : ""}.`);
+  console.log(`Printer helpers passed (${checks} checks): pairing, sign-in, outlet scope, receipts from bills, expiry, recovery, isolation${windowsHelper ? ", real Windows printing (PDF), network ESC/POS and printing without internet" : ""}.`);
 } finally {
   if (api.listening) await new Promise((resolve) => api.close(resolve));
   rmSync(temp, { recursive: true, force: true });

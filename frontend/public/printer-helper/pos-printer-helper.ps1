@@ -10,6 +10,8 @@
     powershell -ExecutionPolicy Bypass -File pos-printer-helper.ps1 -LayoutFile layout.json -PreviewFile receipt.png
 
   The helper keeps its key encrypted for this Windows user (DPAPI) in %LOCALAPPDATA%\TaskooraPrinter.
+  Without internet the till on this computer hands receipts to the helper directly (http://127.0.0.1:17777, only
+  from the POS site's own pages), so bills keep printing during an outage.
 #>
 param(
   [switch]$Install,
@@ -23,10 +25,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Version = '1.0.0'
+$Version = '1.1.0'
 $AppDir = Join-Path $env:LOCALAPPDATA 'TaskooraPrinter'
 $ConfigPath = Join-Path $AppDir 'config.json'
 $LogPath = Join-Path $AppDir 'helper.log'
+$SettingsPath = Join-Path $AppDir 'settings.json'
+$LocalPort = 17777
+if ($env:TASKOORA_LOCAL_PORT) { $LocalPort = [int]$env:TASKOORA_LOCAL_PORT }
 $TaskName = 'Taskoora Printer Helper'
 $ScriptTarget = Join-Path $AppDir 'pos-printer-helper.ps1'
 $Rupee = [string][char]0x20B9
@@ -68,6 +73,17 @@ function Read-Config {
   return @{ server = $config.server; agent_id = $config.agent_id; key = $key; name = $config.name }
 }
 
+# Printer settings from Settings > Receipt printers, kept so the helper still prints after a restart without internet.
+function Save-Settings($Settings) {
+  try { $Settings | ConvertTo-Json -Depth 4 | Set-Content -Path $SettingsPath -Encoding UTF8 } catch { }
+}
+
+function Read-Settings {
+  $defaults = @{ printer_name = ''; mode = 'windows'; network_address = ''; paper_mm = 80; copies = 1; auto_print = $false; local_origins = @() }
+  try { if (Test-Path $SettingsPath) { return (Get-Content -Raw -Encoding UTF8 -Path $SettingsPath | ConvertFrom-Json) } } catch { }
+  return $defaults
+}
+
 function Read-ErrorMessage($ErrorRecord) {
   try {
     $response = $ErrorRecord.Exception.Response
@@ -83,7 +99,7 @@ function Read-ErrorMessage($ErrorRecord) {
 
 function Invoke-Api([string]$Method, [string]$Path, $Body) {
   $parameters = @{
-    Method = $Method; Uri = ($script:Config.server.TrimEnd('/') + '/api/printer' + $Path); UseBasicParsing = $true; TimeoutSec = 30
+    Method = $Method; Uri = ($script:Config.server.TrimEnd('/') + '/api/printer' + $Path); UseBasicParsing = $true; TimeoutSec = 15
     Headers = @{ 'x-printer-agent-id' = $script:Config.agent_id; 'x-printer-agent-key' = $script:Config.key }
     ContentType = 'application/json; charset=utf-8'
   }
@@ -331,14 +347,17 @@ function Send-ToNetworkPrinter($Layout, [string]$Address) {
   } finally { $client.Close() }
 }
 
-function Invoke-Job($Job) {
+function Send-Layout($Layout, [int]$Copies, [string]$Title) {
   $settings = $script:Settings
+  $count = [Math]::Min(3, [Math]::Max(1, $Copies))
+  for ($copy = 1; $copy -le $count; $copy++) {
+    if ($settings.mode -eq 'network') { Send-ToNetworkPrinter $Layout $settings.network_address } else { Send-ToWindowsPrinter $Layout $settings.printer_name $Title }
+  }
+}
+
+function Invoke-Job($Job) {
   try {
-    $layout = $Job.payload.layout
-    $copies = [Math]::Max(1, [int]$Job.copies)
-    for ($copy = 1; $copy -le $copies; $copy++) {
-      if ($settings.mode -eq 'network') { Send-ToNetworkPrinter $layout $settings.network_address } else { Send-ToWindowsPrinter $layout $settings.printer_name ([string]$Job.title) }
-    }
+    Send-Layout $Job.payload.layout ([int]$Job.copies) ([string]$Job.title)
     [void](Invoke-Api 'POST' "/agent/jobs/$($Job.id)/complete" @{})
     Write-Log "Printed $($Job.title)"
   } catch {
@@ -348,30 +367,150 @@ function Invoke-Job($Job) {
   }
 }
 
+# ---------- Printing from the till on this computer (works without internet) ----------
+
+function Start-LocalListener {
+  try {
+    $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $LocalPort)
+    $listener.Start()
+    return $listener
+  } catch {
+    Write-Log "Printing without internet is not available: port $LocalPort is in use on this computer."
+    return $null
+  }
+}
+
+function Read-HttpRequest($Client) {
+  $Client.ReceiveTimeout = 3000
+  $stream = $Client.GetStream()
+  $chunk = New-Object byte[] 16384
+  $data = New-Object IO.MemoryStream
+  $headerEnd = -1
+  while ($headerEnd -lt 0) {
+    $read = $stream.Read($chunk, 0, $chunk.Length)
+    if ($read -le 0) { return $null }
+    $from = [Math]::Max(0, [int]$data.Length - 3)
+    $data.Write($chunk, 0, $read)
+    $all = $data.ToArray()
+    for ($i = $from; $i -le $all.Length - 4; $i++) {
+      if ($all[$i] -eq 13 -and $all[$i + 1] -eq 10 -and $all[$i + 2] -eq 13 -and $all[$i + 3] -eq 10) { $headerEnd = $i; break }
+    }
+    if ($headerEnd -lt 0 -and $data.Length -gt 32768) { return $null }
+  }
+  $lines = [Text.Encoding]::ASCII.GetString($all, 0, $headerEnd) -split "`r`n"
+  $first = $lines[0] -split ' '
+  $headers = @{}
+  foreach ($line in ($lines | Select-Object -Skip 1)) {
+    $colon = $line.IndexOf(':')
+    if ($colon -gt 0) { $headers[$line.Substring(0, $colon).Trim().ToLowerInvariant()] = $line.Substring($colon + 1).Trim() }
+  }
+  $length = 0
+  if ($headers['content-length']) { $length = [int]$headers['content-length'] }
+  if ($length -gt 1048576) { return @{ method = $first[0]; path = ''; headers = $headers; body = ''; tooLarge = $true } }
+  $bodyStart = $headerEnd + 4
+  while (($data.Length - $bodyStart) -lt $length) {
+    $read = $stream.Read($chunk, 0, $chunk.Length)
+    if ($read -le 0) { break }
+    $data.Write($chunk, 0, $read)
+  }
+  $all = $data.ToArray()
+  $body = ''
+  if ($length -gt 0) { $body = [Text.Encoding]::UTF8.GetString($all, $bodyStart, [Math]::Min($length, $all.Length - $bodyStart)) }
+  return @{ method = $first[0]; path = (($first[1] -split '\?')[0]); headers = $headers; body = $body; tooLarge = $false }
+}
+
+function Send-HttpResponse($Stream, [int]$Status, $Body, [string]$Origin) {
+  $reasons = @{ 200 = 'OK'; 204 = 'No Content'; 400 = 'Bad Request'; 403 = 'Forbidden'; 404 = 'Not Found'; 413 = 'Payload Too Large'; 500 = 'Internal Server Error' }
+  $json = ''
+  if ($null -ne $Body) { $json = $Body | ConvertTo-Json -Depth 6 -Compress }
+  $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+  $head = "HTTP/1.1 $Status $($reasons[$Status])`r`nContent-Type: application/json; charset=utf-8`r`nContent-Length: $($bytes.Length)`r`nCache-Control: no-store`r`nConnection: close`r`n"
+  if ($Origin) {
+    $head += "Access-Control-Allow-Origin: $Origin`r`nVary: Origin`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nAccess-Control-Allow-Headers: Content-Type`r`nAccess-Control-Allow-Private-Network: true`r`nAccess-Control-Max-Age: 600`r`n"
+  }
+  $headBytes = [Text.Encoding]::ASCII.GetBytes($head + "`r`n")
+  $Stream.Write($headBytes, 0, $headBytes.Length)
+  if ($bytes.Length) { $Stream.Write($bytes, 0, $bytes.Length) }
+  $Stream.Flush()
+}
+
+function Invoke-LocalRequest($Client) {
+  try {
+    $request = Read-HttpRequest $Client
+    if (-not $request) { return }
+    $stream = $Client.GetStream()
+    $origin = [string]$request.headers['origin']
+    $allowed = @($script:Settings.local_origins | ForEach-Object { ([string]$_).TrimEnd('/') })
+    # Only the POS site's own pages may print here; other web pages open in this browser are refused.
+    if (-not $origin -or $allowed -notcontains $origin.TrimEnd('/')) { Send-HttpResponse $stream 403 @{ error = 'Only the POS may print here.' } ''; return }
+    if ($request.method -eq 'OPTIONS') { Send-HttpResponse $stream 204 $null $origin; return }
+    if ($request.tooLarge) { Send-HttpResponse $stream 413 @{ error = 'Receipt too large' } $origin; return }
+    $settings = $script:Settings
+    if ($request.method -eq 'GET' -and $request.path -eq '/status') {
+      Send-HttpResponse $stream 200 @{
+        agent_id = $script:Config.agent_id; name = $script:Config.name; version = $Version; server_connected = [bool]$script:ServerConnected
+        mode = $settings.mode; printer_name = $settings.printer_name; paper_mm = $settings.paper_mm; copies = $settings.copies; auto_print = [bool]$settings.auto_print
+      } $origin
+      return
+    }
+    if ($request.method -eq 'POST' -and $request.path -eq '/print') {
+      try { $job = $request.body | ConvertFrom-Json } catch { $job = $null }
+      if (-not $job -or -not $job.layout -or -not $job.layout.lines) { Send-HttpResponse $stream 400 @{ error = 'Nothing to print' } $origin; return }
+      $copies = [int]$settings.copies
+      if ($job.copies) { $copies = [int]$job.copies }
+      $title = [string]$job.title
+      try {
+        Send-Layout $job.layout $copies $title
+        Write-Log "Printed $title (from the till on this computer)"
+        Send-HttpResponse $stream 200 @{ status = 'completed'; name = $script:Config.name } $origin
+      } catch {
+        Write-Log "Could not print $title (from the till on this computer): $($_.Exception.Message)"
+        Send-HttpResponse $stream 500 @{ status = 'failed'; error = $_.Exception.Message } $origin
+      }
+      return
+    }
+    Send-HttpResponse $stream 404 @{ error = 'Not found' } $origin
+  } catch {
+    Write-Log ("Local request failed: " + $_.Exception.Message)
+  } finally { try { $Client.Close() } catch { } }
+}
+
 function Start-Helper {
   $mutex = New-Object Threading.Mutex($false, 'Local\TaskooraPrinterHelper')
   if (-not $mutex.WaitOne(0)) { Write-Log 'Another copy is already running.'; return }
   $script:Config = Read-Config
-  $script:Settings = @{ printer_name = ''; mode = 'windows'; network_address = ''; paper_mm = 80 }
-  $lastBeat = [DateTime]::MinValue
+  $script:Settings = Read-Settings
+  $script:ServerConnected = $false
+  $listener = Start-LocalListener
+  $nextBeat = [DateTime]::MinValue
+  $nextClaim = [DateTime]::MinValue
+  $problem = ''
   Write-Log "Printer helper $Version started for $($script:Config.name)"
   while ($true) {
-    try {
-      if (((Get-Date) - $lastBeat).TotalSeconds -ge 30) {
-        $beat = Invoke-Api 'POST' '/agent/heartbeat' (Get-PrinterReport)
-        if ($beat.data.config) { $script:Settings = $beat.data.config }
-        $lastBeat = Get-Date
+    if ($listener) { while ($listener.Pending()) { Invoke-LocalRequest ($listener.AcceptTcpClient()) } }
+    if ((Get-Date) -ge $nextClaim) {
+      try {
+        if ((Get-Date) -ge $nextBeat) {
+          $beat = Invoke-Api 'POST' '/agent/heartbeat' (Get-PrinterReport)
+          if ($beat.data.config) { $script:Settings = $beat.data.config; Save-Settings $beat.data.config }
+          $nextBeat = (Get-Date).AddSeconds(30)
+        }
+        $claim = Invoke-Api 'POST' '/agent/claim-next' @{}
+        if (-not $script:ServerConnected -and $problem) { Write-Log 'Connected to the POS again.' }
+        $script:ServerConnected = $true; $problem = ''
+        if ($claim -and $claim.data) { Invoke-Job $claim.data; $nextClaim = Get-Date } else { $nextClaim = (Get-Date).AddSeconds(2) }
+      } catch {
+        $script:ServerConnected = $false
+        $status = 0
+        try { $status = [int]$_.Exception.Response.StatusCode } catch { }
+        if ($status -eq 401) { $message = 'This helper was removed or set up again in Settings. Run the setup file again.'; $nextClaim = (Get-Date).AddSeconds(60) }
+        else { $message = 'Cannot reach the POS: ' + (Read-ErrorMessage $_) + ' (the till on this computer can still print).'; $nextClaim = (Get-Date).AddSeconds(5) }
+        if ($message -ne $problem) { Write-Log $message; $problem = $message }
+        $nextBeat = [DateTime]::MinValue
       }
-      $claim = Invoke-Api 'POST' '/agent/claim-next' @{}
-      if ($claim -and $claim.data) { Invoke-Job $claim.data; continue }
-    } catch {
-      $status = 0
-      try { $status = [int]$_.Exception.Response.StatusCode } catch { }
-      if ($status -eq 401) { Write-Log 'This helper was removed or set up again in Settings. Run the setup file again.'; Start-Sleep -Seconds 60 }
-      else { Write-Log ("Connection problem: " + (Read-ErrorMessage $_)); Start-Sleep -Seconds 5 }
     }
     if ($Once) { break }
-    Start-Sleep -Seconds 2
+    Start-Sleep -Milliseconds 150
   }
 }
 
@@ -386,6 +525,7 @@ function Install-Helper {
   } catch { throw ('Pairing failed: ' + (Read-ErrorMessage $_)) }
   $paired = ([Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray()) | ConvertFrom-Json).data
   Save-Config @{ server = $Server.TrimEnd('/'); agent_id = $paired.agent_id; name = $paired.name } $paired.key
+  if ($paired.config) { Save-Settings $paired.config }
   $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   if ($existing) { Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false }
   $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $ScriptTarget + '"')

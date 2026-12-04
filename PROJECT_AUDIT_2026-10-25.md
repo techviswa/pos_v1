@@ -493,3 +493,7 @@ movements; `scripts/scale-bench.mjs`), then deleted.
 - Fixed: bill lines saved without a name were stored as "Item" (now the product name).
 - Verified: `printer-helper-tests` (31 checks, incl. a real Windows print to PDF and a simulated network printer),
   full deploy check, frontend build and 169 tests. Not verified: physical thermal printers (operator acceptance).
+- Done: printing without internet. The helper also accepts receipts from the till on its own computer
+  (127.0.0.1:17777, POS origin only) using printer settings saved on the computer; offline bills print as
+  provisional receipts, automatically if set; when the server cannot be reached mid-print the local helper prints.
+  Verified: 38 helper checks incl. an offline print to PDF with the server unreachable and refusal of other origins.

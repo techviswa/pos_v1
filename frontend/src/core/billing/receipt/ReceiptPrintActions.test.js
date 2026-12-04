@@ -1,20 +1,23 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import axios from "axios";
-import { ReceiptPrintActions, helperForBill, resetPrinterHelpersCache } from "./ReceiptPrintActions";
+import { ReceiptPrintActions, choosePrintTarget, helperForBill, resetPrinterHelpersCache } from "./ReceiptPrintActions";
+import { localHelperStatus, printLocally } from "../../printer/localHelper";
+import { setOfflineScope, saveOfflineData } from "../../../lib/offlineCache";
 import { printReceipt } from "./printReceipt";
 import { buildSetupFile } from "../../printer/PrinterHelpers";
 
 jest.mock("axios");
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock("./printReceipt", () => ({ printReceipt: jest.fn(() => Promise.resolve()) }));
+jest.mock("./printReceipt", () => ({ ...jest.requireActual("./printReceipt"), printReceipt: jest.fn(() => Promise.resolve()) }));
+jest.mock("../../printer/localHelper", () => ({ localHelperStatus: jest.fn(), printLocally: jest.fn(), resetLocalHelperCache: jest.fn() }));
 
 let element, root;
 beforeEach(() => {
   jest.useRealTimers();
   global.IS_REACT_ACT_ENVIRONMENT = true;
   resetPrinterHelpersCache();
-  axios.get.mockReset(); axios.post.mockReset(); printReceipt.mockReset(); printReceipt.mockResolvedValue(undefined);
+  axios.get.mockReset(); axios.post.mockReset(); printReceipt.mockReset(); printReceipt.mockResolvedValue(undefined); localHelperStatus.mockReset(); localHelperStatus.mockResolvedValue(null); printLocally.mockReset();
   element = document.createElement("div"); document.body.appendChild(element); root = createRoot(element);
 });
 afterEach(async () => { await act(async () => root.unmount()); element.remove(); });
@@ -74,4 +77,48 @@ test("the setup file downloads the helper and pairs it with the code", () => {
   expect(file).toContain("Invoke-WebRequest -UseBasicParsing -Uri 'https://pos.example.com/printer-helper/pos-printer-helper.ps1'");
   expect(file).toContain('-Install -Server "https://api.example.com" -Code "ABCD2345"');
   expect(file.split("\r\n").length).toBeGreaterThan(5);
+});
+
+const localStatus = { agent_id: "pa_1", name: "Counter", printer_name: "EPSON TM-T82", auto_print: true, paper_mm: 58 };
+
+test("the local helper is used only for this business's own helpers and the bill's outlet", () => {
+  const offlineBill = { ...bill, offline: true };
+  expect(choosePrintTarget({ helpers: [counter], reachable: true, local: localStatus, bill: offlineBill })).toMatchObject({ local: true, helper: { id: "pa_1", auto_print: true, paper_mm: 58 } });
+  expect(choosePrintTarget({ helpers: [], reachable: false, local: localStatus, bill: offlineBill })).toBeNull();
+  expect(choosePrintTarget({ helpers: [{ ...counter, outlet_id: "out-2" }], reachable: false, local: localStatus, bill: offlineBill })).toBeNull();
+  expect(choosePrintTarget({ helpers: [counter], reachable: true, local: localStatus, bill })).toMatchObject({ local: false, fallback: { id: "pa_1" } });
+  expect(choosePrintTarget({ helpers: [counter], reachable: true, local: null, bill: offlineBill })).toBeNull();
+});
+
+test("an offline bill prints by itself on this computer's helper, with no server call", async () => {
+  setOfflineScope({ id: "u1", business_id: "b1" });
+  saveOfflineData("printer-helpers", [counter]);
+  const networkDown = Object.assign(new Error("Network Error"), { response: undefined });
+  axios.get.mockRejectedValue(networkDown);
+  localHelperStatus.mockResolvedValue(localStatus);
+  printLocally.mockResolvedValue({ status: "completed" });
+  const offlineBill = { id: "OFFLINE-AB12CD34", offline: true, outlet_id: "out-1", items: [{ name: "Masala Chai", quantity: 2, price: 40 }], subtotal: 80, total: 80, payment: "Cash" };
+  await act(async () => { root.render(<ReceiptPrintActions bill={offlineBill} settings={{ shopName: "Bheemas Cafe" }} autoPrint />); await flush(); });
+  await act(async () => { await flush(); });
+  expect(axios.post).not.toHaveBeenCalled();
+  expect(printLocally).toHaveBeenCalledTimes(1);
+  const { layout, title } = printLocally.mock.calls[0][0];
+  const text = layout.lines.map((line) => line.text || `${line.left} ${line.right}`).join(" | ");
+  expect([layout.paper_mm, title]).toEqual([58, "Receipt OFFLINE-AB12CD34"]);
+  expect(text).toContain("PROVISIONAL RECEIPT");
+  expect(text).toContain("Masala Chai x2");
+  expect(element.querySelector('[data-testid="receipt-print-status"]').textContent).toContain("Printed on Counter");
+  expect(element.textContent).toContain("on this computer");
+  setOfflineScope(null);
+});
+
+test("when the server cannot be reached mid-print, this computer's helper prints it", async () => {
+  axios.get.mockResolvedValue({ data: [counter] });
+  localHelperStatus.mockResolvedValue({ ...localStatus, auto_print: false });
+  axios.post.mockRejectedValue(Object.assign(new Error("Network Error"), { response: undefined }));
+  printLocally.mockRejectedValue(new Error("Printer is out of paper"));
+  await act(async () => { root.render(<ReceiptPrintActions bill={bill} settings={{}} />); await flush(); });
+  await act(async () => { element.querySelector('[data-testid="print-receipt"]').click(); await flush(); });
+  expect(printLocally).toHaveBeenCalledTimes(1);
+  expect(element.querySelector('[data-testid="receipt-print-status"]').textContent).toContain("Printer is out of paper");
 });

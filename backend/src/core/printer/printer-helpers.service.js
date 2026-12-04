@@ -2,6 +2,14 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import prisma from "../../database/prisma/client.js";
 import { createHttpError } from "../../shared/utils/http-error.js";
 import { PAPER_WIDTHS } from "./receipt-layout.js";
+import { env } from "../../config/env.js";
+
+const originOf = (url) => { try { return new URL(url).origin; } catch { return ""; } };
+/** Sites whose tills may hand receipts to the helper directly on the shop computer (works without internet). */
+export const localPrintOrigins = () => {
+  const listed = Array.isArray(env.corsOrigins) ? env.corsOrigins : [];
+  return [...new Set([...listed, env.qrOrdering.publicBaseUrl].map(originOf).filter(Boolean))];
+};
 
 // Printer helpers: a small program on the shop computer that prints receipts without the browser's print window.
 // An owner/manager adds a helper in Settings and gets a one-time pairing code (15 minutes); the setup file on the
@@ -156,7 +164,10 @@ export const printerHelpersService = {
   },
 
   config(helper) {
-    return { printer_name: helper.printer_name || helper.default_printer || "", mode: helper.mode || "windows", network_address: helper.network_address || "", paper_mm: helper.paper_mm || 80 };
+    return {
+      printer_name: helper.printer_name || helper.default_printer || "", mode: helper.mode || "windows", network_address: helper.network_address || "",
+      paper_mm: helper.paper_mm || 80, copies: helper.copies || 1, auto_print: Boolean(helper.auto_print), local_origins: localPrintOrigins(),
+    };
   },
 
   /** Signs a helper in from its id and key. Returns { businessId, helper } or null. */
