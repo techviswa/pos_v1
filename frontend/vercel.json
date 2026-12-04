@@ -12,6 +12,13 @@
   ],
   "headers": [
     {
+      "source": "/printer-helper/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" }
+      ]
+    },
+    {
       "source": "/service-worker.js",
       "headers": [
         {

@@ -484,3 +484,12 @@ movements; `scripts/scale-bench.mjs`), then deleted.
   Local drill: 766,147 rows / 64 tables backed up (39 MB), verified, restored with 93 foreign keys, every table equal.
 - Verified: `scale-correctness-tests` (33), `backup-tests` (23), `auth-scale-tests` (8), full deploy check, frontend
   build and 164 tests. Not verified here: live Render behaviour under this volume (free instance), real R2/B2 bucket.
+
+## 2026-12-04: direct receipt printing (printer helper)
+- Done: optional Windows printer helper (PowerShell, no install) paired from Settings > Receipt printers; prints
+  receipts straight to an installed printer (GDI, any script incl. ₹/Kannada, receipt QR) or a network ESC/POS printer
+  (port 9100, cut). Auto-print after a sale per helper, copies, 58/80 mm, test page, online/offline status.
+  The till and Bills show the actual job result (printed / failed with reason / not picked up) and keep browser printing.
+- Fixed: bill lines saved without a name were stored as "Item" (now the product name).
+- Verified: `printer-helper-tests` (31 checks, incl. a real Windows print to PDF and a simulated network printer),
+  full deploy check, frontend build and 169 tests. Not verified: physical thermal printers (operator acceptance).

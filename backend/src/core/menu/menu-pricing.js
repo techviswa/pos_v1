@@ -241,7 +241,8 @@ export const priceLine = ({ product, item, quantity, outletLink, channel, salesC
     // Kitchen and receipts show what was actually chosen, not a client-supplied label.
     ...(options.length || comboComponents.length
       ? { name: [product.name, variationName, options.length ? `(${options.map((option) => option.name).join(", ")})` : null].filter(Boolean).join(" ") }
-      : {}),
+      // A line sent without a name carries the product's own name (it used to be saved as "Item").
+      : { name: item.name || product.name }),
     modifiers: hasDetail
       ? {
           options,

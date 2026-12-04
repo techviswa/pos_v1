@@ -140,3 +140,11 @@ Frontend (AdminCore): leave `REACT_APP_BACKEND_URL` unset on Vercel so `/api` go
 - Open (need major upgrades, planned separately): `prisma` CLI 7.x (high advisories in its config tooling, used at
   build/migrate time, not at runtime) and `@sentry/node` 11.x (moderate OpenTelemetry advisories). Express-chain and
   S3 client advisories were fixed (npm audit: 0 critical).
+
+## 2026-12-04: receipt printer helper
+- Helpers pair with a single-use 8-character code (SHA-256 stored, 15 minutes, pairing endpoint rate limited
+  10 per 15 minutes per IP). Each helper gets its own random key; only its hash is stored, the helper keeps it encrypted
+  with Windows DPAPI (current user). Setting up again or removing a helper revokes the old key immediately.
+- A helper only claims jobs of its own business and its own id; receipts are built on the server from the bill after
+  the user's outlet scope is checked (403 otherwise). Managing helpers needs the `settings` permission.
+- Print jobs expire after 10 minutes and are deleted after 7 days.

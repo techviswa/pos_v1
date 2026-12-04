@@ -172,6 +172,7 @@ If migrations fail because Postgres user lacks schema permission, run as `postgr
 - Scale benchmark (isolated fixture): `node backend/scripts/scale-bench.mjs seed|bench|clean`
 - Inventory: `backend/src/core/inventory`
 - Printer/payment foundations: `backend/src/core/printer`, `backend/src/core/payments`
+- Receipt printer helper: Windows PowerShell script `frontend/public/printer-helper/pos-printer-helper.ps1` (paired from Settings > Receipt printers with a one-time code; installed as a logon task). Backend `core/printer/printer-helpers.service.js` (pairing/keys), `receipt-layout.js` (one layout for GDI and ESC/POS), `receipt-printing.service.js`; jobs in `print:` documents (`services/printer/printer.service.js`). Till/Bills buttons: `frontend/src/core/billing/receipt/ReceiptPrintActions.jsx`, browser print stays the fallback. Test: `backend/scripts/printer-helper-tests.mjs`.
 
 ## Frontend Areas
 

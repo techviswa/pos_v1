@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReceiptPrintActions } from "../core/billing/receipt/ReceiptPrintActions";
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from "../lib/apiUrl";
 import { useAutoRefresh } from "../hooks/useAutoRefresh";
@@ -15,7 +16,6 @@ import { OutletOverviewPanel } from "../core/outlets/components/OutletOverviewPa
 import { useActiveOutlet } from "../core/outlets/store/ActiveOutletContext";
 import { StockReversal } from "../core/billing/components/StockReversal";
 import { BillPayments } from "../core/billing/components/BillPayments";
-import { printReceipt } from "../core/billing/receipt/printReceipt";
 import { toast } from "sonner";
 import { localDateKey } from "../lib/localDate";
 
@@ -215,9 +215,7 @@ export const Bills = () => {
             </DialogHeader>
             {selectedBill ? (
               <div style={{ display: "grid", gap: 16 }}>
-                <div className="cf-billing-panel__actions">
-                  <button className="cf-btn cf-btn--primary" data-testid="print-bill-receipt" type="button" onClick={() => printReceipt({ bill: selectedBill, settings }).catch(() => toast.error("Could not open the print dialog. Try again."))}>Print receipt</button>
-                </div>
+                <ReceiptPrintActions bill={selectedBill} settings={settings} testId="print-bill-receipt" />
                 {hasPermission(user, 'billing') && <div>
                   <button className="cf-btn cf-btn--secondary" onClick={() => navigate('/billing', reusableItems ? { state: { repeatBillId: selectedBill.id, repeatOutletId: selectedOutletId } } : {})}>{reusableItems ? 'Use items for a new sale' : 'Start a new sale'}</button>
                   <p className="cf-card__meta">{reusableItems ? 'Current menu prices and availability apply.' : 'These historical items have no menu references. Choose the current products for the new sale.'} The original bill, payments and table reservation remain unchanged.</p>

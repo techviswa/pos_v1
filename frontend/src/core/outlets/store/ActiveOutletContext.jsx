@@ -186,6 +186,9 @@ export const ActiveOutletProvider = ({ children }) => {
   );
 };
 
+/** For screens that can also render outside the provider (tests, standalone pages). */
+export const useOptionalActiveOutlet = () => useContext(ActiveOutletContext);
+
 export const useActiveOutlet = () => {
   const context = useContext(ActiveOutletContext);
   if (!context) {

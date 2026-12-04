@@ -26,6 +26,7 @@ const commands = [
   "node scripts/scale-correctness-tests.mjs",
   "node scripts/backup-tests.mjs",
   "node scripts/auth-scale-tests.mjs",
+  "node scripts/printer-helper-tests.mjs",
   "node scripts/report-consistency-tests.mjs",
   "node scripts/report-schedule-tests.mjs",
   "node scripts/sales-charts-tests.mjs",

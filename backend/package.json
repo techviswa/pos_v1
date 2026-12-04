@@ -40,7 +40,8 @@
     "morgan": "^1.10.0",
     "nodemailer": "^10.0.3",
     "pg": "^8.13.0",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "qrcode": "1.5.4"
   },
   "overrides": {
     "express": {

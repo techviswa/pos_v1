@@ -115,6 +115,20 @@ QR menu opens from public Vercel URL
 AdminCore link remains disabled unless a real AdminCore URL is configured
 ```
 
+## 5a. Receipt printers (optional printer helper)
+
+Bills always print through the browser print window. To print straight to the shop printer without the window:
+
+1. Settings > Receipt printers > Add a receipt printer (choose the outlet).
+2. On the Windows computer connected to the printer, open the same page and click **Download setup file**, then run it
+   (SmartScreen: More info > Run anyway). It downloads `/printer-helper/pos-printer-helper.ps1` from the frontend,
+   pairs with the one-time code (15 minutes) and starts at every Windows sign-in. No install or admin rights needed.
+3. Pick the printer, paper (80/58 mm), copies and "Print every bill automatically", then **Test print**.
+
+Network (IP, port 9100) ESC/POS printers print ASCII only (₹ as "Rs."); printers installed in Windows print any script.
+Jobs not picked up in 10 minutes expire and the till shows that; the browser print button is always offered too.
+Helper log: `%LOCALAPPDATA%TaskooraPrinterhelper.log`. Remove: run the script with `-Uninstall`.
+
 ## 6. Marketing: WhatsApp and SMS
 
 Each business connects its own accounts on **Marketing > Accounts & rules**. The server needs `MARKETING_ENCRYPTION_KEY`

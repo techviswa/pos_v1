@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ReceiptPrintActions } from "../core/billing/receipt/ReceiptPrintActions";
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cartFromBill, configuredPrice } from '../core/billing/utils/reuseBill';
 import { API_URL } from "../lib/apiUrl";
@@ -25,7 +26,7 @@ import { loadOfflineData, saveOfflineData, setOfflineScope } from "../lib/offlin
 import { BillingFulfillmentSection } from "../features/billing/fulfillment/pages/BillingFulfillmentSection";
 import { fulfillmentService } from "../features/billing/fulfillment/services/fulfillment.service";
 import { useBillingFulfillment } from "../features/billing/fulfillment/store/useBillingFulfillment";
-import { printReceipt, feedbackUrlFor } from "../core/billing/receipt/printReceipt";
+import { feedbackUrlFor } from "../core/billing/receipt/printReceipt";
 import { LocalQrCode } from "../components/LocalQrCode";
 import {
   validateFulfillment,
@@ -1570,17 +1571,9 @@ export const Billing = () => {
             <DialogTitle className="cf-dialog__title">Receipt</DialogTitle>
           </DialogHeader>
           {receipt ? (
-            <div className="cf-billing-panel__actions" style={{ marginBottom: 12 }}>
-              <button
-                className="cf-btn cf-btn--primary"
-                data-testid="print-receipt"
-                onClick={() => printReceipt({ bill: receipt, settings }).catch(() => toast.error("Could not open the print dialog. Try again."))}
-                type="button"
-              >
-                Print receipt
-              </button>
+            <ReceiptPrintActions bill={receipt} settings={settings} autoPrint testId="print-receipt">
               <button className="cf-btn cf-btn--secondary" onClick={() => setReceipt(null)} type="button">New bill</button>
-            </div>
+            </ReceiptPrintActions>
           ) : null}
           {receipt ? (
             <div className="cf-receipt">

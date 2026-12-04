@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { PrinterHelpers } from "../core/printer/PrinterHelpers";
 import { BackupStatusRow, DownloadBusinessData } from "../core/platform/BackupStatus";
 import { timeZoneOptions } from "../lib/businessDate";
 import axios from "axios";
@@ -374,6 +375,7 @@ export const Settings = () => {
           </div>
 
           {["Owner", "Manager"].includes(user?.role) ? <PaymentGatewaySettings apiUrl={API_URL} isOwner={user?.role === "Owner"} /> : null}
+          {["Owner", "Manager"].includes(user?.role) ? <PrinterHelpers /> : null}
           <div className="cf-settings-card">
             <div className="cf-settings-card__title">System Info</div>
             <table className="cf-table">
