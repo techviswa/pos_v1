@@ -53,3 +53,8 @@ it("marks offline receipts as provisional and never prints a feedback link for t
 it("builds the feedback link on the site the receipt is printed from", () => {
   expect(feedbackUrlFor(bill, "https://pos-v1-pi.vercel.app")).toBe("https://pos-v1-pi.vercel.app/feedback/fb_abc");
 });
+
+test("a token already in the order label is not repeated", () => {
+  expect(toReceiptData({ ...bill, fulfillment_label: "Order Token 001", token_number: "001" }).service).toBe("Order Token 001");
+  expect(toReceiptData({ ...bill, fulfillment_label: "Table T1", token_number: "007" }).service).toBe("Table T1 · Token 007");
+});

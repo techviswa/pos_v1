@@ -30,7 +30,7 @@ export function receiptData(bill = {}) {
   return {
     number: bill.invoice_number || bill.id,
     issuedAt: bill.created_at || null,
-    service: [bill.fulfillment_label || bill.order_type, bill.token_number ? `Token ${bill.token_number}` : ""].filter(Boolean).join(" · "),
+    service: ((label) => [label, bill.token_number && !String(label || "").includes(String(bill.token_number)) ? `Token ${bill.token_number}` : ""].filter(Boolean).join(" · "))(bill.fulfillment_label || bill.order_type),
     customer: [bill.customer_name || bill.customerName, bill.customer_phone].filter((part) => part && part !== "Walk-in" && part !== "Walk-in Customer").join(" · "),
     notes: bill.notes || "",
     items: (Array.isArray(bill.items) ? bill.items : []).map((item) => ({

@@ -28,7 +28,7 @@ export const toReceiptData = (bill = {}) => {
     number: bill.offline ? bill.id : bill.invoice_number || bill.invoiceNumber || bill.id,
     provisional: Boolean(bill.offline),
     issuedAt: bill.created_at || bill.createdAt || null,
-    service: [bill.fulfillment_label || bill.orderMeta?.fulfillment_label || bill.order_type, bill.token_number ? `Token ${bill.token_number}` : ""].filter(Boolean).join(" · "),
+    service: ((label) => [label, bill.token_number && !String(label || "").includes(String(bill.token_number)) ? `Token ${bill.token_number}` : ""].filter(Boolean).join(" · "))(bill.fulfillment_label || bill.orderMeta?.fulfillment_label || bill.order_type),
     customer: [bill.customer_name || bill.orderMeta?.customer_name, bill.customer_phone || bill.orderMeta?.customer_phone].filter((part) => part && part !== "Walk-in" && part !== "Walk-in Customer").join(" · "),
     notes: bill.notes || bill.orderMeta?.notes || "",
     items: (Array.isArray(bill.items) ? bill.items : []).map((item) => ({
