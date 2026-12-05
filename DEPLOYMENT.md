@@ -88,6 +88,17 @@ https://YOUR-VERCEL-FRONTEND.vercel.app/qr/YOUR_TABLE_QR_TOKEN
 
 The backend env `QR_PUBLIC_BASE_URL` should match the Vercel frontend URL so generated QR codes do not point to localhost.
 
+### Current database: Neon (moved from Render on 2026-12-05)
+
+The live backend uses a Neon Postgres database (project `orange-boat-08038255`, branch `production`, AWS
+ap-southeast-1, same region as the Render service). Use Neon's direct (non-pooled) connection strings: live updates use
+LISTEN/NOTIFY and row security uses session settings. Render's `DATABASE_URL` is the Neon owner connection;
+`TENANT_DATABASE_URL` / `SYSTEM_DATABASE_URL` are the restricted runtime roles created with
+`scripts/setup-rls-role.mjs`. How it was moved (reusable for the next move): apply migrations to the empty target,
+create the runtime roles, then `writeBackup` from the source, `verifyBackup`, `restoreBackup` into the target
+(every table is compared), and switch the three variables. The Neon CLI's `neon init`/`neon deploy` write
+`DATABASE_URL` into `.env`; use `--no-env-pull` so the local database setting is not replaced.
+
 ## 4. PostgreSQL deployment gate
 
 With explicit approval to update the deployment database configuration, set the following in Render (never commit the real URL):
