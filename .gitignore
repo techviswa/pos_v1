@@ -108,3 +108,4 @@ frontend/node_modules/.cache/
 *.dump
 *.sql.gz
 *.bson
+.neon
