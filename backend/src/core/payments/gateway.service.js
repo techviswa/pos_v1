@@ -17,7 +17,7 @@ import { fromPaise, razorpay, RazorpayError, toPaise, validWebhookSignature } fr
  * fails the request is flagged for a manager. Refunds are made at Razorpay first and recorded after, with a key that
  * makes a retry reuse the same Razorpay refund instead of refunding twice.
  */
-const fail = (statusCode, code, message) => { throw createHttpError({ statusCode, code, message }); };
+const fail = (statusCode, code, message, expose = false) => { throw createHttpError({ statusCode, code, message, expose }); };
 const SYSTEM_ACTOR = { id: "razorpay", name: "Razorpay", role: "System" };
 const QR_MINUTES = 30;
 const LINK_HOURS = 24;
@@ -121,7 +121,12 @@ class GatewayService {
       });
       return { mode: "qr", qr_id: qr.id, image_url: qr.image_url, expires_at: new Date((qr.close_by || 0) * 1000).toISOString() };
     } catch (error) {
-      fail(502, "GATEWAY_REQUEST_FAILED", error instanceof RazorpayError ? error.message : "Could not create the Razorpay payment request");
+      // Razorpay answers 404 for QR codes when the QR Codes product is not enabled on the account; the till then
+      // collects through a payment link (shown as a QR), which takes UPI too.
+      if (mode !== "link" && error instanceof RazorpayError && error.status === 404) {
+        fail(502, "GATEWAY_QR_UNAVAILABLE", "UPI QR codes are not switched on for this Razorpay account (ask Razorpay to enable QR Codes). Use a payment link instead: customers can pay by UPI on it.", true);
+      }
+      fail(502, "GATEWAY_REQUEST_FAILED", error instanceof RazorpayError ? error.message : "Could not create the Razorpay payment request", true);
     }
     return null;
   }

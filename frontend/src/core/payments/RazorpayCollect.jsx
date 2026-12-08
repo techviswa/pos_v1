@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import QRCode from "qrcode";
 import { toast } from "sonner";
 import { apiData } from "../../lib/apiData";
 import { getApiErrorMessage } from "../../lib/apiErrors";
@@ -17,6 +18,15 @@ export const RazorpayCollect = ({ apiUrl, intent, customerPhone, currency, onInt
   const [busy, setBusy] = useState(false);
   const startedAt = useRef(Date.now());
   const status = intent?.status;
+  const [linkQr, setLinkQr] = useState("");
+  const linkUrl = intent?.razorpay?.mode === "link" ? intent.razorpay.short_url || "" : "";
+  // A payment link is also shown as a QR, so a customer at the counter can scan it and pay by UPI or card.
+  useEffect(() => {
+    let active = true;
+    setLinkQr("");
+    if (linkUrl) QRCode.toDataURL(linkUrl, { width: 440, margin: 1, errorCorrectionLevel: "M" }).then((url) => { if (active) setLinkQr(url); }).catch(() => {});
+    return () => { active = false; };
+  }, [linkUrl]);
 
   useEffect(() => {
     if (status !== "pending") return undefined;
@@ -89,7 +99,10 @@ export const RazorpayCollect = ({ apiUrl, intent, customerPhone, currency, onInt
             <img alt="Scan to pay with any UPI app" src={razorpay.image_url} style={{ width: 220, maxWidth: "100%", display: "block", margin: "0 auto 8px" }} />
           ) : null}
           {razorpay.mode === "link" && razorpay.short_url ? (
-            <div className="cf-table__mono" style={{ wordBreak: "break-all", marginBottom: 8 }}>{razorpay.short_url}</div>
+            <>
+              {linkQr ? <img alt="Scan to pay by UPI or card" data-testid="razorpay-link-qr" src={linkQr} style={{ width: 220, maxWidth: "100%", display: "block", margin: "0 auto 8px" }} /> : null}
+              <div className="cf-table__mono" style={{ wordBreak: "break-all", marginBottom: 8 }}>{razorpay.short_url}</div>
+            </>
           ) : null}
           <div className="cf-card__meta" style={{ marginBottom: 8 }}>Waiting for payment… it confirms here automatically.</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

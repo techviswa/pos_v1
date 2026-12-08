@@ -1023,11 +1023,19 @@ export const Billing = () => {
       const amountOwed = Number(generatedBill.due_amount ?? generatedBill.total);
       if (gatewayEnabled && ["UPI", "Card"].includes(payment) && amountOwed > 0) {
         // Razorpay: a UPI QR on screen, or a payment link for cards; either confirms itself.
+        const requestPayment = (mode) => axios.post(`${API_URL}/api/payments/intents`, {
+          provider: "razorpay", razorpay_mode: mode, method: payment, amount: amountOwed,
+          invoice_id: generatedBill.id, customer_phone: nextOrderMeta.customer_phone || undefined, note: `Bill ${generatedBill.invoice_number || generatedBill.id}`,
+        }, { withCredentials: true });
         try {
-          const intentResponse = await axios.post(`${API_URL}/api/payments/intents`, {
-            provider: "razorpay", razorpay_mode: payment === "Card" ? "link" : "qr", method: payment, amount: amountOwed,
-            invoice_id: generatedBill.id, customer_phone: nextOrderMeta.customer_phone || undefined, note: `Bill ${generatedBill.invoice_number || generatedBill.id}`,
-          }, { withCredentials: true });
+          let intentResponse;
+          try {
+            intentResponse = await requestPayment(payment === "Card" ? "link" : "qr");
+          } catch (qrError) {
+            // QR Codes not enabled on the Razorpay account: a payment link (shown as a QR) takes UPI as well.
+            if (qrError?.response?.data?.error?.code !== "GATEWAY_QR_UNAVAILABLE") throw qrError;
+            intentResponse = await requestPayment("link");
+          }
           nextPaymentIntent = apiData(intentResponse);
         } catch (paymentError) {
           toast.error(getApiErrorMessage(paymentError, "Bill created, but the Razorpay payment request could not be made; take the payment another way"));

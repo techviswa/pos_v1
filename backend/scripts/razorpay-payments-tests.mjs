@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { errorHandlerMiddleware } from "../src/shared/middleware/errorHandler.middleware.js";
+import { createHttpError } from "../src/shared/utils/http-error.js";
 import http from "node:http";
 import { createHmac, randomUUID } from "node:crypto";
 import app from "../src/app.js";
@@ -13,7 +15,7 @@ import { stopRealtime } from "../src/services/realtime/realtime.service.js";
 // ---------------------------------------------------------------- a small in-memory Razorpay
 const KEY_ID = "rzp_test_ABCdef123456";
 const KEY_SECRET = `secret-${randomUUID()}`;
-const rz = { qrs: new Map(), links: new Map(), payments: new Map(), refunds: new Map(), calls: [], failRefunds: false };
+const rz = { qrs: new Map(), links: new Map(), payments: new Map(), refunds: new Map(), calls: [], failRefunds: false, qrDisabled: false };
 const nextId = (prefix) => `${prefix}_${randomUUID().replace(/-/g, "").slice(0, 14)}`;
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body });
 setRazorpayFetch(async (url, options) => {
@@ -26,6 +28,7 @@ setRazorpayFetch(async (url, options) => {
   let match;
   if (options.method === "GET" && path.startsWith("/payments?")) return reply(200, { items: [] });
   if (options.method === "POST" && path === "/payments/qr_codes") {
+    if (rz.qrDisabled) return reply(404, { error: { code: "BAD_REQUEST_ERROR", description: "The requested URL was not found on the server." } });
     const qr = { id: nextId("qr"), status: "active", image_url: "https://rzp.io/qr.png", ...body };
     rz.qrs.set(qr.id, qr);
     return reply(200, qr);
@@ -274,12 +277,32 @@ try {
   assert.equal(flagged.refunds[0].gateway_refunds[0].status, "failed");
   await billingService.refundInvoice({ ...scope(bizA), invoiceId: upiBill.id, user: actor(manager), payload: { amount: 5, method: "Cash", reason: "cash handed back" } });
 
+  // QR Codes not enabled on the Razorpay account: the till is told why (even in production) and a link still works.
+  rz.qrDisabled = true;
+  const noQrBill = await billingService.createInvoice({ ...scope(bizA), user: actor(cashier), payload: { payment_type: "UPI", items: [{ id: product.id, quantity: 1 }] } });
+  const noQr = await call("POST", "/api/payments/intents", { session: cashierS, body: { provider: "razorpay", method: "UPI", amount: 118, invoice_id: noQrBill.id } });
+  assert.equal(noQr.status, 502);
+  assert.equal(noQr.code, "GATEWAY_QR_UNAVAILABLE", noQr.text);
+  assert.match(noQr.json.error.message, /QR codes are not switched on/);
+  // In production other server faults stay generic, but a gateway's refusal reaches the cashier.
+  const previousEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    const shown = (error) => { let body = null; errorHandlerMiddleware(error, { originalUrl: "/api/payments/intents", query: {}, params: {}, get: () => "", context: {} }, { status() { return this; }, json(value) { body = value; } }, () => {}); return body.error.message; };
+    assert.match(shown(createHttpError({ statusCode: 502, code: "GATEWAY_QR_UNAVAILABLE", message: "UPI QR codes are not switched on", expose: true })), /QR codes are not switched on/, "the cashier sees why");
+    assert.equal(shown(new Error("connection terminated: secret host details")), "Internal server error", "other faults stay hidden");
+  } finally { process.env.NODE_ENV = previousEnv; }
+  const viaLink = await ok(call("POST", "/api/payments/intents", { session: cashierS, body: { provider: "razorpay", razorpay_mode: "link", method: "UPI", amount: 118, invoice_id: noQrBill.id } }), 201, "UPI through a payment link");
+  assert.ok(viaLink.data.razorpay.short_url);
+  await ok(call("POST", `/api/payments/intents/${viaLink.data.id}/cancel`, { session: cashierS }), 200, "cancel the link request");
+  rz.qrDisabled = false;
+
   // Switching off stops new requests.
   await ok(call("PUT", "/api/payments/gateway", { session: ownerS, body: { enabled: false } }), 200, "switch off");
   const offBill = await billingService.createInvoice({ ...scope(bizA), user: actor(cashier), payload: { payment_type: "UPI", items: [{ id: product.id, quantity: 1 }] } });
   assert.equal((await call("POST", "/api/payments/intents", { session: cashierS, body: { provider: "razorpay", method: "UPI", amount: 118, invoice_id: offBill.id } })).code, "GATEWAY_NOT_ENABLED");
 
-  console.log("Razorpay payments passed: encrypted keys, QR and payment links in paise, signed webhooks, one record per payment, polling, capture, wrong/late/duplicate payments refunded, tenant isolation, refunds sent once and recorded after Razorpay accepts them, failed refunds flagged");
+  console.log("Razorpay payments passed: encrypted keys, QR and payment links in paise, signed webhooks, one record per payment, polling, capture, wrong/late/duplicate payments refunded, tenant isolation, refunds sent once and recorded after Razorpay accepts them, failed refunds flagged, QR Codes not enabled explained with a payment-link fallback");
 } finally {
   setRazorpayFetch(null);
   await prisma.business.deleteMany({ where: { id: { in: [bizA, bizB] } } }).catch(() => {});

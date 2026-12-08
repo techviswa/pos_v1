@@ -12,7 +12,7 @@ export const errorHandlerMiddleware = (error, req, res, _next) => {
     String(req.get("x-admincore-sync") || "").toLowerCase() === "true" ||
     req.originalUrl?.startsWith("/api/sync/export/");
   // Server faults can carry database/driver text; customers only ever see a generic message in production.
-  const publicMessage = statusCode >= 500 && process.env.NODE_ENV === "production"
+  const publicMessage = statusCode >= 500 && process.env.NODE_ENV === "production" && !error.expose
     ? "Internal server error"
     : clientError.message || "Internal server error";
   const resource = req.params?.resource || req.originalUrl?.split("?")[0]?.split("/")?.filter(Boolean)?.at(-1) || "unknown";

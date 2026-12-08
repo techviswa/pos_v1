@@ -11,6 +11,8 @@ export const createHttpError = (input, fallbackStatusCode = 500) => {
   error.statusCode = Number(config.statusCode || fallbackStatusCode);
   error.code = config.code || "HTTP_ERROR";
   error.details = config.details;
+  // A message written for the user (e.g. a payment provider's refusal) that may be shown even for a 5xx status.
+  if (config.expose) error.expose = true;
   return error;
 };
 
