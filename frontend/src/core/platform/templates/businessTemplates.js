@@ -68,47 +68,6 @@ export const BUSINESS_TEMPLATES = {
       FEATURE_REGISTRY.products.key,
     ],
   },
-  kirana: {
-    key: "kirana",
-    label: "Kirana",
-    enabledModules: ["kirana"],
-    operationalRules: {
-      dineInRequiresTableAssignment: false,
-      dineInRequiresReservation: false,
-    },
-    enabledFeatures: [
-      FEATURE_REGISTRY.billing.key,
-      FEATURE_REGISTRY.payments.key,
-      FEATURE_REGISTRY.users.key,
-      FEATURE_REGISTRY.barcode.key,
-      FEATURE_REGISTRY.batch_tracking.key,
-      FEATURE_REGISTRY.inventory.key,
-      FEATURE_REGISTRY.reports.key,
-      FEATURE_REGISTRY.staff.key,
-      FEATURE_REGISTRY.products.key,
-    ],
-  },
-  bakery: {
-    key: "bakery",
-    label: "Bakery",
-    enabledModules: ["bakery", "restaurant"],
-    operationalRules: {
-      dineInRequiresTableAssignment: false,
-      dineInRequiresReservation: false,
-    },
-    enabledFeatures: [
-      FEATURE_REGISTRY.billing.key,
-      FEATURE_REGISTRY.payments.key,
-      FEATURE_REGISTRY.users.key,
-      FEATURE_REGISTRY.pickup.key,
-      FEATURE_REGISTRY.addons.key,
-      FEATURE_REGISTRY.batch_tracking.key,
-      FEATURE_REGISTRY.inventory.key,
-      FEATURE_REGISTRY.reports.key,
-      FEATURE_REGISTRY.staff.key,
-      FEATURE_REGISTRY.products.key,
-    ],
-  },
 };
 
 export const DEFAULT_BUSINESS_TEMPLATE_KEY = "restaurant";

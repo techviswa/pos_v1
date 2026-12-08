@@ -1,4 +1,6 @@
 import { readExportPage } from "../../shared/utils/export-cursor.js";
+import { createHttpError } from "../../shared/utils/http-error.js";
+import { PHASE1_EXPORT_RESOURCES, exportPhase1Rows } from "./phase1-exports.js";
 // Read-only projections for AdminCore. Domain writes remain in their existing services.
 const definitions = {
   'privacy-erasures': { model: 'stateDocument', fields: '', title: 'customer_id' },
@@ -18,17 +20,18 @@ const definitions = {
   "table-assistance": { model: "stateDocument", fields: "", title: "table_name" },
 };
 
-export const OPERATIONAL_EXPORT_RESOURCES = Object.freeze(Object.keys(definitions));
+export const OPERATIONAL_EXPORT_RESOURCES = Object.freeze([...Object.keys(definitions), ...PHASE1_EXPORT_RESOURCES]);
 
 export const exportOperationalRows = async ({ resource, business, query = {}, client }) => {
-  const config = definitions[resource];
-  if (!config) throw new Error("Unsupported operational export");
   if (!business?.id || !business?.tenantId) throw new Error("A verified business and tenant are required");
+  const config = definitions[resource];
+  if (!config && !PHASE1_EXPORT_RESOURCES.includes(resource)) throw new Error("Unsupported operational export");
   const limit = Number(query.limit ?? 100);
   const offset = Number(query.offset ?? 0);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 250 || !Number.isSafeInteger(offset) || offset < 0) {
     throw new Error("Invalid export pagination");
   }
+  if (!config) return exportPhase1Rows({ resource, business, query, client });
   if (resource === 'privacy-erasures') {
     const docs = await readExportPage(client.stateDocument, {
       where: { key: { startsWith: `privacy-erasure:${business.id}:` } },
@@ -68,7 +71,7 @@ export const exportOperationalRows = async ({ resource, business, query = {}, cl
   if (requestedOutlet) {
     if (config.fields.split(" ").includes("outletId")) where.outletId = String(requestedOutlet);
     else if (resource === "menu-pricing") where.OR = [{ outletIds: { isEmpty: true } }, { outletIds: { has: String(requestedOutlet) } }];
-    else throw new Error("This export is business-wide; remove the outlet filter");
+    else throw createHttpError({ statusCode: 400, code: "EXPORT_OUTLET_FILTER_UNSUPPORTED", message: "This export is business-wide; remove the outlet filter" });
   }
   const rows = await readExportPage(client[config.model], { where, select, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: limit, skip: offset }, query);
   return rows.map(source => {

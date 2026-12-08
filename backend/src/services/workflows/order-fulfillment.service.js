@@ -69,8 +69,11 @@ const addDemandLine = (demandMap, line, multiplier) => {
 
 class OrderFulfillmentService {
   async ensureKotForOrder({ tenantId, businessId, orderId, status = "pending", tx = prisma }) {
-    const kotEnabled = await featureToggleService.isFeatureEnabled(FEATURE_KEYS.KOT, businessId);
-    if (!kotEnabled || !orderId) {
+    if (!orderId) return null;
+    // Kitchen tickets follow the business switch and the order's outlet switch.
+    const order = await tx.order.findFirst({ where: { id: orderId, businessId }, select: { outletId: true } });
+    const kotEnabled = await featureToggleService.isFeatureEnabled(FEATURE_KEYS.KOT, businessId, order?.outletId || null);
+    if (!kotEnabled) {
       return null;
     }
 

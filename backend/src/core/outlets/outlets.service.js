@@ -383,7 +383,8 @@ class OutletsService {
         label: feature.label,
         domain: feature.domain,
         description: feature.description,
-        enabled: toggle?.enabled ?? false,
+        // No stored outlet switch: the outlet follows the business switch.
+        enabled: toggle?.enabled ?? true,
       };
     });
   }

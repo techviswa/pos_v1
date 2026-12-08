@@ -141,7 +141,7 @@ export const qrLinksService = {
     if (!link || !link.active) fail("This QR code is no longer active. Please ask the staff.", 404, "QR_LINK_INACTIVE");
     const access = await saasService.getAccessMode(link.businessId);
     if (access.mode === "blocked") fail("This business is unavailable right now", 403, "TENANT_SUSPENDED");
-    if (!await featureToggleService.isFeatureEnabled(FEATURE_KEYS.QR_STUDIO, link.businessId)) fail("This QR code is not active right now. Please ask the staff.", 404, "QR_LINK_INACTIVE");
+    if (!await featureToggleService.isFeatureEnabled(FEATURE_KEYS.QR_STUDIO, link.businessId, link.outletId)) fail("This QR code is not active right now. Please ask the staff.", 404, "QR_LINK_INACTIVE");
     bindTenantScope({ businessId: link.businessId, tenantId: link.business.tenantId });
     if (!requestMeta.refresh) {
       await prisma.$transaction(async (tx) => {

@@ -92,7 +92,7 @@ export const qrBrandService = {
 
   /** What guests see; null when the plan has no QR Studio or nothing is saved for this outlet. */
   async publicBrand({ businessId, outletId }) {
-    if (!await featureToggleService.isFeatureEnabled(FEATURE_KEYS.QR_STUDIO, businessId)) return null;
+    if (!await featureToggleService.isFeatureEnabled(FEATURE_KEYS.QR_STUDIO, businessId, outletId)) return null;
     const row = await this.read(businessId, outletId);
     if (!row?.data?.brand) return null;
     const brand = row.data.brand, version = row.updatedAt.getTime();

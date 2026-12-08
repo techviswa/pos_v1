@@ -455,7 +455,10 @@ const AppRoutes = () => {
           path="/modules/kirana"
           element={
             <ProtectedRoute requirePermission="settings">
-              <KiranaPlaceholderPage />
+              {/* Placeholder module: hidden unless the business has it switched on. */}
+              <ModuleGate fallbackPath="/settings" moduleKey="kirana">
+                <KiranaPlaceholderPage />
+              </ModuleGate>
             </ProtectedRoute>
           }
         />
@@ -463,7 +466,10 @@ const AppRoutes = () => {
           path="/modules/bakery"
           element={
             <ProtectedRoute requirePermission="settings">
-              <BakeryPlaceholderPage />
+              {/* Placeholder module: hidden unless the business has it switched on. */}
+              <ModuleGate fallbackPath="/settings" moduleKey="bakery">
+                <BakeryPlaceholderPage />
+              </ModuleGate>
             </ProtectedRoute>
           }
         />

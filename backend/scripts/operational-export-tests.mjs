@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exportOperationalRows, OPERATIONAL_EXPORT_RESOURCES } from '../src/core/sync/operational-exports.js';
+// The Phase 1 exports have their own sources and checks: scripts/admincore-phase1-tests.mjs.
+import { PHASE1_EXPORT_RESOURCES } from '../src/core/sync/phase1-exports.js';
 
 const business = { id: 'business-a', tenantId: 'tenant-a' };
 const fixture = (row) => {
@@ -10,7 +12,7 @@ const fixture = (row) => {
 };
 
 test('every operational export scopes and pages its query and adds verified identities', async () => {
-  for (const resource of OPERATIONAL_EXPORT_RESOURCES.filter(key => !['table-assistance', 'privacy-erasures'].includes(key))) {
+  for (const resource of OPERATIONAL_EXPORT_RESOURCES.filter(key => !['table-assistance', 'privacy-erasures', ...PHASE1_EXPORT_RESOURCES].includes(key))) {
     const { client, calls } = fixture({ id: 'r', businessId: business.id, name: 'Test', amount: 0 });
     const rows = await exportOperationalRows({ resource, business, query: { limit: 50, offset: 100 }, client });
     assert.equal(calls[0].query.where.businessId, business.id);

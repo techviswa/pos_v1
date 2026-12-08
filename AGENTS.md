@@ -209,7 +209,15 @@ GET /api/sync/export/inventory
 GET /api/sync/export/tables
 GET /api/sync/export/reservations
 GET /api/sync/logs/admincore
+GET /api/admincore/capabilities           (exports list, feature_control, plan_catalog, export_contract)
+GET /api/admincore/plans                  (plan catalog: core_modules, feature_keys, limits, admincore_map)
+GET /api/admincore/tenants/:id/features   (business + outlet switches, version)
+PUT /api/admincore/tenants/:id/features   (merge, idempotent request_id, audit row, live refresh)
 ```
+
+Phase 1 contract (AdminCore `docs/pos-phase1-contract.md`): the 14 extra exports live in `backend/src/core/sync/phase1-exports.js` (cashier-shifts, shift-swaps, inventory-batches, qr-links, qr-link-scans, qr-brands, dining-areas, payment-gateway, marketing-templates, marketing-config, pay-profiles, report-schedules, printer-jobs, backup-status). They never export secrets, guest device data, salaries, tax ids, bank details, email addresses or receipt payloads. `hardware` is one row per printer helper; `notifications`, `import-export` and `webhooks` were placeholders and are no longer served. Feature control: `backend/src/core/admincore/feature-control.service.js`. Test: `backend/scripts/admincore-phase1-tests.mjs`.
+
+Feature switches: business switches come from `FeatureToggle` (a key with no stored row follows the plan); outlet switches (`OutletFeatureToggle`) only narrow and are enforced by `featureMiddleware` on requests naming `outlet_id`, by KOT creation and by QR Studio. A plan/subscription update only turns off keys no longer allowed and turns on newly allowed keys; it never resets other switches. `inventory` is a plan feature (Growth/Enterprise): `/api/inventory` is gated, billing stock deduction is not. Test fixtures that use inventory routes need a `saas:<business>` document with an Enterprise plan.
 
 Do not edit the AdminCore project from this repo unless the user explicitly asks and grants permission.
 

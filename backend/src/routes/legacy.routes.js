@@ -54,12 +54,15 @@ import {
   outletPurchaseOrderItems,
 } from "../shared/data/feature-mock-data.js";
 import { createHttpError } from "../shared/utils/http-error.js";
+import { featureMiddleware } from "../shared/middleware/feature.middleware.js";
+import { FEATURE_KEYS } from "../shared/constants/module.constants.js";
 import { requireAuth, requireAnyPermission, requirePermission, requireRole } from "../shared/middleware/authGuard.middleware.js";
 import { createSyncEnvelope, isAdminCoreSyncRequest } from "../core/sync/sync-contract.js";
 
 const router = Router();
 router.param("invoiceId", invoiceOutletGuard);
-router.use("/inventory", (req, res, next) => req.method === "GET"
+// Inventory screens are a plan feature (Growth and Enterprise); bills still deduct stock without it.
+router.use("/inventory", featureMiddleware(FEATURE_KEYS.INVENTORY), (req, res, next) => req.method === "GET"
   ? requireAnyPermission("inventory", "reports")(req, res, next) : requirePermission("inventory")(req, res, next));
 
 const nowIso = () => new Date().toISOString();

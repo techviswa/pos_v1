@@ -29,6 +29,7 @@ import {
 import { createSyncEnvelope } from "./sync-contract.js";
 import { getPagination } from "../../shared/utils/pagination.js";
 import { OPERATIONAL_EXPORT_RESOURCES, exportOperationalRows } from "./operational-exports.js";
+import { PHASE1_GROUPED_RESOURCES } from "./phase1-exports.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,7 +60,25 @@ export const collectExportRows = async (fetchPage) => {
   throw createHttpError({ statusCode: 503, code: "POS_EXPORT_TOO_LARGE", message: "Export exceeds the synchronous limit; a background export is required" });
 };
 
-const ADMINCORE_SYNC_RESOURCES = [
+// One row per printer helper (printer-agent:<business>:<id>). Print jobs are the separate printer-jobs export.
+const HARDWARE_ONLINE_MS = 2 * 60 * 1000;
+const listHardwareRows = async (business, query = {}) => {
+  const outletId = query.outlet_id || query.outletId ? String(query.outlet_id || query.outletId) : null;
+  const docs = await prisma.stateDocument.findMany({ where: { key: { startsWith: `printer-agent:${business.id}:` } }, orderBy: { key: "asc" }, take: 500 });
+  return docs.filter((doc) => doc.data?.business_id === business.id && (!outletId || doc.data.outlet_id === outletId)).map(({ key, data, updatedAt }) => {
+    const seen = data.last_seen_at ? Date.parse(data.last_seen_at) : NaN;
+    return {
+      id: key, business_id: business.id, tenant_id: business.tenantId, tenantId: business.tenantId, outlet_id: data.outlet_id || null,
+      status: Number.isFinite(seen) && Date.now() - seen < HARDWARE_ONLINE_MS ? "online" : "offline",
+      title: data.agent_id, agent_id: data.agent_id, name: data.name || null, version: data.version || null,
+      printers: (data.printers || []).map((printer) => (typeof printer === "string" ? printer : printer?.name)).filter(Boolean),
+      printer_name: data.printer_name || null, mode: data.helper ? data.mode || "windows" : null, paired: data.helper ? Boolean(data.key_hash) : null,
+      last_seen_at: data.last_seen_at || null, created_at: data.created_at || null, updated_at: updatedAt.toISOString(),
+    };
+  });
+};
+
+export const ADMINCORE_SYNC_RESOURCES = [
   ...OPERATIONAL_EXPORT_RESOURCES,
   "businesses",
   "outlets",
@@ -82,9 +101,6 @@ const ADMINCORE_SYNC_RESOURCES = [
   "expenses",
   "hardware",
   "permissions",
-  "notifications",
-  "import-export",
-  "webhooks",
   "audit-security",
   "settings",
 ];
@@ -750,22 +766,6 @@ const listSettingsRows = async (business) => {
   ];
 };
 
-const listOperationalConfigRows = ({ business, resource, label, status, metadata = {} }) => [
-  {
-    ...syncRecordBase({
-      id: `${resource}_${business.id}`,
-      business,
-      resource,
-      type: "operational_config",
-      status,
-      title: label,
-      createdAt: business.createdAt,
-      updatedAt: business.updatedAt,
-    }),
-    metadata,
-  },
-];
-
 class SyncService {
   getStrategy() {
     return {
@@ -840,7 +840,7 @@ class SyncService {
 
   async exportResource({ resource, tenantId, businessId, query = {} }) {
     const normalizedResource = normalizeResource(resource);
-    const grouped = ["qr", "central-kitchen"].includes(normalizedResource);
+    const grouped = ["qr", "central-kitchen", ...PHASE1_GROUPED_RESOURCES].includes(normalizedResource);
     const paginated = grouped || [...OPERATIONAL_EXPORT_RESOURCES, "products", "orders", "bills", "staff", "inventory", "kot"].includes(normalizedResource);
     const pagination = getPagination(query);
     if (paginated) query = { ...query, limit: pagination.limit, offset: pagination.offset };
@@ -971,51 +971,9 @@ class SyncService {
           status: row.status === "received" ? "paid" : row.status === "cancelled" ? "rejected" : "pending",
         }));
     } else if (normalizedResource === "hardware") {
-      const business = await getBusinessContext({ tenantId, businessId });
-      data = listOperationalConfigRows({
-        business,
-        resource: "hardware",
-        label: "POS hardware and printer configuration",
-        status: "disabled",
-        metadata: { printer_jobs_are_runtime_only: true, persisted_hardware_devices: false },
-      });
+      data = await listHardwareRows(await getBusinessContext({ tenantId, businessId }), query);
     } else if (normalizedResource === "permissions") {
       data = await listPermissionRows(await getBusinessContext({ tenantId, businessId }), limit);
-    } else if (normalizedResource === "notifications") {
-      const business = await getBusinessContext({ tenantId, businessId });
-      data = listOperationalConfigRows({
-        business,
-        resource: "notifications",
-        label: "POS notification configuration",
-        status: "enabled",
-        metadata: { admincore_webhook_enabled: true, resource_notifications: ADMINCORE_SYNC_RESOURCES },
-      });
-    } else if (normalizedResource === "import-export") {
-      const business = await getBusinessContext({ tenantId, businessId });
-      data = ADMINCORE_SYNC_RESOURCES.map((syncResource) => ({
-        ...syncRecordBase({
-          id: `import_export_${business.id}_${syncResource}`,
-          business,
-          resource: "import-export",
-          type: "sync_resource",
-          status: "completed",
-          title: syncResource,
-          createdAt: business.createdAt,
-          updatedAt: business.updatedAt,
-        }),
-        export_endpoint: `/api/sync/export/${syncResource}`,
-        import_supported: ["businesses", "outlets", "products", "staff"].includes(syncResource),
-        export_supported: true,
-      }));
-    } else if (normalizedResource === "webhooks") {
-      const business = await getBusinessContext({ tenantId, businessId });
-      data = listOperationalConfigRows({
-        business,
-        resource: "webhooks",
-        label: "AdminCore POS bridge webhook",
-        status: "connected",
-        metadata: { sync_status_webhook: "ADMINCORE_SYNC_WEBHOOK_URL", secret_exposed: false },
-      });
     } else if (normalizedResource === "audit-security") {
       data = await listAuditSecurityRows(await getBusinessContext({ tenantId, businessId }), limit);
     } else if (normalizedResource === "settings") {

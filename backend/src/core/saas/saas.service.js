@@ -189,6 +189,7 @@ class SaasService {
       where: { id: business.id },
       data: { name: payload.name || payload.business_name || business.name },
     });
+    const storedConfig = await saasStore.getBusinessConfig(updatedBusiness.id);
     const current = await this.getConfigForBusiness(updatedBusiness);
     const nextConfig = await saasStore.saveBusinessConfig(updatedBusiness.id, {
       ...current,
@@ -206,7 +207,9 @@ class SaasService {
       onboarded_at: current.onboarded_at || new Date().toISOString(),
     });
     this.invalidateAccess(updatedBusiness.id);
-    await featureToggleService.setFeaturesForBusiness(updatedBusiness.id, nextConfig.enabled_features);
+    // A new business starts with its plan; re-provisioning keeps the switches the owner or operator set.
+    if (storedConfig) await featureToggleService.reconcileEntitlement(updatedBusiness.id, storedConfig.enabled_features || getPlan(storedConfig.plan).features, nextConfig.enabled_features);
+    else await featureToggleService.setFeaturesForBusiness(updatedBusiness.id, nextConfig.enabled_features);
     if (payload.owner_email && payload.owner_password) {
       await this.ensureOwnerUser({
         businessId: updatedBusiness.id,
@@ -254,7 +257,8 @@ class SaasService {
       ...(payload.fulfillment_modes !== undefined ? { fulfillment_modes: validateFulfillmentPolicy(payload.fulfillment_modes) } : {}),
     });
     this.invalidateAccess(business.id);
-    if (planChanged || payload.enabled_features || payload.features) await featureToggleService.setFeaturesForBusiness(business.id, enabledFeatures);
+    // Only the change in entitlement moves switches: removed keys go off, newly allowed keys come on, the rest stay.
+    await featureToggleService.reconcileEntitlement(business.id, current.enabled_features || getPlan(current.plan).features, enabledFeatures);
     if (payload.fulfillment_modes !== undefined) await publishChange({ businessId: business.id, resource: "billing_modes" });
     return this.getTenantOverview({ businessId: business.id });
   }

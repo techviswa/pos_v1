@@ -10,7 +10,12 @@ import customersRoutes from "../core/customers/customers.routes.js";
 import productsRoutes from "../core/products/products.routes.js";
 import ordersRoutes from "../core/orders/orders.routes.js";
 import billingRoutes from "../core/billing/billing.routes.js";
-import inventoryRoutes from "../core/inventory/inventory.routes.js";
+import { Router } from "express";
+import inventoryCoreRoutes from "../core/inventory/inventory.routes.js";
+import { featureMiddleware } from "../shared/middleware/feature.middleware.js";
+
+// Inventory screens are a plan feature (Growth and Enterprise). Billing's own stock deduction is not gated.
+const inventoryRoutes = Router().use(featureMiddleware(FEATURE_KEYS.INVENTORY), inventoryCoreRoutes);
 import outletsRoutes from "../core/outlets/outlets.routes.js";
 import tablesRoutes from "../core/tables/tables.routes.js";
 import reservationsRoutes from "../core/reservations/reservations.routes.js";

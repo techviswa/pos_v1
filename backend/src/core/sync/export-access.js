@@ -13,6 +13,11 @@ const permissions = {
   'central-kitchen': ['central_kitchen'], businesses: ['settings'], outlets: ['settings'],
   taxes: ['reports'], discounts: ['reports'], expenses: ['reports'], suppliers: ['inventory'],
   'role-permissions': ['staff'], 'audit-security': ['settings'],
+  'cashier-shifts': ['billing', 'reports'], 'shift-swaps': ['staff'], 'inventory-batches': ['inventory'],
+  'qr-links': ['qr_management'], 'qr-link-scans': ['qr_management'], 'qr-brands': ['qr_management'],
+  'dining-areas': ['reservations', 'waiter_view'], 'payment-gateway': ['settings'], 'marketing-templates': ['marketing'],
+  'marketing-config': ['marketing'], 'pay-profiles': ['payroll'], 'report-schedules': ['reports'],
+  'printer-jobs': ['settings'], 'backup-status': ['settings'],
 };
 
 export function assertExportAccess(resource, effectivePermissions, { bridge = false } = {}) {

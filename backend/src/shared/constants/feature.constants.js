@@ -2,6 +2,12 @@ import { FEATURE_KEYS } from "./module.constants.js";
 
 export const FEATURE_REGISTRY = [
   {
+    key: FEATURE_KEYS.INVENTORY,
+    domain: "inventory",
+    label: "Inventory",
+    description: "Stock, recipes, stock counts, transfers and suppliers screens. Bills still deduct stock when it is off.",
+  },
+  {
     key: FEATURE_KEYS.QR_STUDIO,
     domain: "sales-extensions",
     label: "QR Studio",

@@ -22,6 +22,7 @@ await connectDatabase();
 async function seed() {
   const id = `bench-${randomUUID().slice(0, 8)}`, tenantId = `tenant-${id}`, password = randomUUID();
   await prisma.business.create({ data: { id, tenantId, name: "Scale Bench Cafe" } });
+  await prisma.stateDocument.create({ data: { key: `saas:${id}`, data: { business_id: id, plan: "enterprise" } } });
   await saasService.updateSubscription({ businessId: id, payload: { plan: "enterprise", subscription_status: "active" } });
   const outlets = await Promise.all(["Main", "Second"].map((name, index) => prisma.outlet.create({ data: { businessId: id, name, code: `SB${index}${id.slice(-4)}` } })));
   const products = [];

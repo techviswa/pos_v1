@@ -94,6 +94,8 @@ const run = async () => {
     // Bridge handlers remain enabled, but fixtures must never notify the real AdminCore.
     admincoreChangeSyncService.isConfigured = () => false;
     await prisma.business.create({ data: { id: fixtureBusiness, tenantId: fixtureTenant, name: "Isolated smoke fixture" } });
+    // Inventory screens are a Growth/Enterprise feature; the fixture is on Enterprise.
+    await prisma.stateDocument.create({ data: { key: `saas:${fixtureBusiness}`, data: { business_id: fixtureBusiness, plan: "enterprise" } } });
     await saasService.updateSubscription({ businessId: fixtureBusiness, payload: { plan: "growth", subscription_status: "active" } });
     await usersService.createUser({ businessId: fixtureBusiness, tenantId: fixtureTenant, payload: { name: "Smoke owner", email: fixtureEmail, password: fixturePassword, role: "Owner", profile_required: false } });
     await request({ baseUrl, path: "/health" });
@@ -208,11 +210,10 @@ const run = async () => {
       "expenses",
       "hardware",
       "permissions",
-      "notifications",
-      "import-export",
-      "webhooks",
       "audit-security",
       "settings",
+      "cashier-shifts", "shift-swaps", "inventory-batches", "qr-links", "qr-link-scans", "qr-brands", "dining-areas",
+      "payment-gateway", "marketing-templates", "marketing-config", "pay-profiles", "report-schedules", "printer-jobs", "backup-status",
     ]) {
       const syncExport = await request({
         baseUrl,
@@ -220,6 +221,11 @@ const run = async () => {
         cookie,
       });
       assertAdminCoreEnvelope(syncExport.data, resource);
+    }
+
+    // The placeholder exports were removed (contract §3); an old AdminCore gets the standard refusal.
+    for (const resource of ["notifications", "import-export", "webhooks"]) {
+      await request({ baseUrl, path: `/api/sync/export/${resource}?limit=5`, cookie, expected: [400] });
     }
 
     await request({ baseUrl, path: "/api/sync/logs/admincore", cookie });
@@ -267,9 +273,6 @@ const run = async () => {
         "/api/sync/export/expenses?limit=5",
         "/api/sync/export/hardware?limit=5",
         "/api/sync/export/permissions?limit=5",
-        "/api/sync/export/notifications?limit=5",
-        "/api/sync/export/import-export?limit=5",
-        "/api/sync/export/webhooks?limit=5",
         "/api/sync/export/audit-security?limit=5",
         "/api/sync/export/settings?limit=5",
       ];

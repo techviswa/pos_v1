@@ -26,6 +26,8 @@ try {
   env.admincore.enabled = false;
   await connectDatabase();
   for (const id of [a, b]) await prisma.business.create({ data: { id, tenantId: scope(id).tenantId, name: "CK decision fixture" } });
+  // Inventory screens are a Growth/Enterprise feature; the fixture is on Enterprise.
+  for (const id of [a, b]) await prisma.stateDocument.create({ data: { key: `saas:${id}`, data: { business_id: id, plan: "enterprise" } } });
   const outlet = await prisma.outlet.create({ data: { businessId: a, name: "Outlet", code: `O${suffix}`, status: "active" } });
   const flour = await prisma.inventoryItem.create({ data: { businessId: a, name: "Flour", unit: "kg", stock: 10, reorderLevel: 1, conversionCost: 40 } });
   const make = (role, businessId = a, permissions) => usersService.createUser({ ...scope(businessId), payload: { name: role, role, email: `${role}-${businessId}@example.invalid`, password, profile_required: false, permissions } });

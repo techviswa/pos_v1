@@ -28,7 +28,7 @@ export const operationalWrite = ({ businessId, kind, payload }, work) => prisma.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   const saved = await tx.stateDocument.findUnique({ where: { key } });
   if (saved) {
-    if (saved.data.fingerprint !== fingerprint) throw createHttpError({ statusCode: 409, message: "This request was already submitted with different details. Start a new request." });
+    if (saved.data.fingerprint !== fingerprint) throw createHttpError({ statusCode: 409, code: "IDEMPOTENCY_KEY_REUSED", message: "This request was already submitted with different details. Start a new request." });
     return saved.data.result;
   }
   const result = await work(tx);
