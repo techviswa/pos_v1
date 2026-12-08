@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { decryptSecret } from "../../shared/utils/secrets.js";
+import { logger } from "../../shared/utils/logger.js";
 
 /**
  * Minimal Razorpay REST client (https://razorpay.com/docs/api/). Amounts are integers in paise.
@@ -53,6 +54,9 @@ export const razorpayRequest = async (config, method, path, body) => {
   try { data = await response.json(); } catch { /* not json */ }
   if (!response.ok) {
     const description = String(data?.error?.description || "").slice(0, 200);
+    // Razorpay's own error fields (no request body, no credentials) so a refusal can be diagnosed from the logs.
+    const { code, field, reason, source, step } = data?.error || {};
+    logger.warn(`Razorpay refused ${method} ${path.split("?")[0].replace(/(pay|plink|qr|rfnd)_[A-Za-z0-9]+/g, "$1_…")}: ${JSON.stringify({ status: response.status, code, description, field, reason, source, step })}`);
     throw new RazorpayError(response.status === 401 ? "Razorpay rejected the API keys" : `Razorpay: ${description || `error ${response.status}`}`, {
       status: response.status, code: data?.error?.code || null, retryable: response.status === 429 || response.status >= 500,
     });

@@ -247,7 +247,7 @@ class GatewayService {
       }
     } catch (error) {
       if (error instanceof RazorpayError && error.retryable) return [];
-      throw createHttpError({ statusCode: 502, code: "GATEWAY_REQUEST_FAILED", message: error.message });
+      throw createHttpError({ statusCode: 502, code: "GATEWAY_REQUEST_FAILED", message: error.message, expose: true });
     }
     return [];
   }
@@ -325,7 +325,7 @@ class GatewayService {
         break;
       }
     }
-    if (!done.length) fail(502, "GATEWAY_REFUND_FAILED", failure?.message || "Razorpay did not accept the refund");
+    if (!done.length) fail(502, "GATEWAY_REFUND_FAILED", failure?.message || "Razorpay did not accept the refund", true);
     const refunded = roundMoney(done.reduce((sum, row) => sum + row.amount, 0));
     // Whatever Razorpay refunded is recorded, even if part of the request failed, so the books match the money.
     const result = await mutateBillPayment({
