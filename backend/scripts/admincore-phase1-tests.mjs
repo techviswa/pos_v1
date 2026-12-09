@@ -183,6 +183,9 @@ try {
   for (const resource of ["notifications", "import-export", "webhooks"]) {
     const res = await call("GET", `/api/sync/export/${resource}?limit=5`, null, bridge(A));
     eq([res.status, res.body?.error?.code || res.code], [400, "UNSUPPORTED_SYNC_RESOURCE"], resource);
+    // A frozen-snapshot request is refused the same way, before any export job is queued.
+    const snap = await call("GET", `/api/sync/export/${resource}?consistent=true&limit=5`, null, bridge(A));
+    eq([snap.status, snap.body?.error?.code || snap.code], [400, "UNSUPPORTED_SYNC_RESOURCE"], `${resource} snapshot`);
   }
   const hardware = await call("GET", "/api/sync/export/hardware", null, bridge(A));
   eq(hardware.body.items.map((row) => [row.agent_id, row.status]).sort(), [["helper-off", "offline"], ["helper-on", "online"]]);

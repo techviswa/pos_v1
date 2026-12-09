@@ -1,5 +1,5 @@
 import { apiResponse } from "../../shared/utils/apiResponse.js";
-import { syncService } from "./sync.service.js";
+import { assertSupportedSyncResource, syncService } from "./sync.service.js";
 import { requestExportSnapshot } from './export-snapshot.js';
 
 class SyncController {
@@ -27,6 +27,7 @@ class SyncController {
 
   async exportResource(req, res) {
     if (String(req.query?.consistent) === 'true' || req.query?.export_id) {
+      assertSupportedSyncResource(req.params.resource);
       const result = await requestExportSnapshot({ resource: req.params.resource,
         tenantId: req.context.tenantId, businessId: req.context.businessId, query: req.query || {} });
       res.setHeader('Cache-Control', 'private, no-store');

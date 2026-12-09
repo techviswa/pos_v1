@@ -119,6 +119,18 @@ const normalizeResource = (resource) => {
   return normalizeAdminCoreSyncResource(resource);
 };
 
+const unsupportedResource = (resource) => createHttpError({
+  statusCode: 400,
+  code: "UNSUPPORTED_SYNC_RESOURCE",
+  message: `Unsupported AdminCore sync resource: ${resource}`,
+  details: { supported_resources: ADMINCORE_SYNC_RESOURCES },
+});
+
+/** Rejects a resource the POS does not export, before any export or snapshot job is started. */
+export const assertSupportedSyncResource = (resource) => {
+  if (!ADMINCORE_SYNC_RESOURCES.includes(normalizeResource(resource))) throw unsupportedResource(resource);
+};
+
 const normalizeExportData = (resource, data) => {
   if (Array.isArray(data)) return data;
   if (resource === "tables") {
@@ -979,14 +991,7 @@ class SyncService {
     } else if (normalizedResource === "settings") {
       data = await listSettingsRows(await getBusinessContext({ tenantId, businessId }));
     } else {
-      throw createHttpError({
-        statusCode: 400,
-        code: "UNSUPPORTED_SYNC_RESOURCE",
-        message: `Unsupported AdminCore sync resource: ${resource}`,
-        details: {
-          supported_resources: ADMINCORE_SYNC_RESOURCES,
-        },
-      });
+      throw unsupportedResource(resource);
     }
 
     const items = normalizeExportData(normalizedResource, data);
