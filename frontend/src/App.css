@@ -104,9 +104,9 @@ html {
 }
 
 .cf-qr-category-tabs button.is-active {
-  border-color: var(--tk-saffron-600);
+  border-color: var(--tk-accent-600);
   background: #eff4ff;
-  color: var(--tk-saffron-600);
+  color: var(--tk-accent-600);
 }
 
 .cf-qr-category {
@@ -205,8 +205,8 @@ html {
   min-width: 76px;
   width: auto !important;
   padding: 0 14px;
-  border-color: var(--tk-saffron-600) !important;
-  color: var(--tk-saffron-600);
+  border-color: var(--tk-accent-600) !important;
+  color: var(--tk-accent-600);
 }
 
 .cf-qr-qty-control {
@@ -334,7 +334,7 @@ html {
 
 .cf-qr-success a {
   margin-top: 8px;
-  color: var(--tk-saffron-600);
+  color: var(--tk-accent-600);
   font-weight: 700;
   text-decoration: none;
 }
@@ -466,58 +466,58 @@ html {
   }
 }
 
-/* Taskoora palette: Midnight + Saffron. The --cf-* names are kept because every screen uses them. */
+/* Taskoora palette: black, white and electric blue. The --cf-* names are kept because every screen uses them. */
 :root {
-  /* Midnight (brand base, primary actions) */
-  --tk-ink-950: #070b19;
-  --tk-ink-900: #0c1226;
-  --tk-ink-800: #141b36;
-  --tk-ink-700: #1f2849;
-  --tk-ink-600: #2f3a63;
-  /* Saffron (brand accent, highlights) */
-  --tk-saffron-300: #fcd34d;
-  --tk-saffron-400: #fbbf24;
-  --tk-saffron-500: #f59e0b;
-  --tk-saffron-600: #d97706;
-  --tk-saffron-700: #b45309;
-  --tk-saffron-rgb: 245 158 11;
-  --tk-saffron-tint: #fff7e6;
+  /* Ink (sidebar, dark surfaces) */
+  --tk-ink-950: #000000;
+  --tk-ink-900: #0a0a0b;
+  --tk-ink-800: #141416;
+  --tk-ink-700: #1e1e21;
+  --tk-ink-600: #2a2a2e;
+  /* Electric blue (brand accent, primary actions) */
+  --tk-accent-300: #8094ff;
+  --tk-accent-400: #3358ff;
+  --tk-accent-500: #002df5;
+  --tk-accent-600: #0026d6;
+  --tk-accent-700: #0022b8;
+  --tk-accent-rgb: 0 45 245;
+  --tk-accent-tint: #eef3ff;
   /* Status */
   --tk-success: #15803d;
   --tk-success-tint: #ecfdf3;
-  --tk-danger: #dc2626;
+  --tk-danger: #ff3b30;
   --tk-danger-tint: #fef2f2;
   --tk-warning: #b45309;
-  --tk-info: #1d4ed8;
+  --tk-info: #002df5;
   /* Shape, depth and motion */
-  --tk-radius-sm: 8px;
-  --tk-radius: 12px;
-  --tk-radius-lg: 16px;
-  --tk-radius-xl: 22px;
-  --tk-shadow-xs: 0 1px 2px rgba(12, 18, 38, 0.05);
-  --tk-shadow-sm: 0 1px 2px rgba(12, 18, 38, 0.04), 0 2px 8px rgba(12, 18, 38, 0.05);
-  --tk-shadow-md: 0 2px 4px rgba(12, 18, 38, 0.04), 0 10px 28px rgba(12, 18, 38, 0.08);
-  --tk-shadow-lg: 0 4px 8px rgba(12, 18, 38, 0.06), 0 24px 56px rgba(12, 18, 38, 0.16);
-  --tk-ring: 0 0 0 3px rgb(var(--tk-saffron-rgb) / 0.28);
+  --tk-radius-sm: 6px;
+  --tk-radius: 8px;
+  --tk-radius-lg: 10px;
+  --tk-radius-xl: 12px;
+  --tk-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --tk-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 8px rgba(16, 24, 40, 0.05);
+  --tk-shadow-md: 0 2px 4px rgba(16, 24, 40, 0.04), 0 10px 24px rgba(16, 24, 40, 0.08);
+  --tk-shadow-lg: 0 4px 8px rgba(16, 24, 40, 0.06), 0 24px 48px rgba(16, 24, 40, 0.16);
+  --tk-ring: 0 0 0 3px rgb(var(--tk-accent-rgb) / 0.14);
   --tk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --cf-blue: var(--tk-saffron-700);
-  --cf-blue-hover: #92400e;
-  --cf-red: var(--tk-danger);
-  --cf-red-hover: #b91c1c;
-  --cf-green: var(--tk-success);
-  --cf-yellow: var(--tk-saffron-400);
-  --cf-bg: #f7f6f3;
+  --cf-blue: #002df5;
+  --cf-blue-hover: #0022b8;
+  --cf-red: #ff3b30;
+  --cf-red-hover: #d63026;
+  --cf-green: #15803d;
+  --cf-yellow: #ffcc00;
+  --cf-bg: #f4f5f7;
   --cf-surface: #ffffff;
-  --cf-surface-2: #fbfaf8;
-  --cf-line: #eceae5;
-  --cf-border: #e7e4de;
-  --cf-border-strong: #d6d2ca;
-  --cf-text: #0c1226;
-  --cf-text-2: #474e66;
-  --cf-text-3: #6b7088;
-  --cf-sidebar: var(--tk-ink-900);
-  --cf-sidebar-border: rgba(255, 255, 255, 0.07);
+  --cf-surface-2: #fafafa;
+  --cf-line: #eef0f3;
+  --cf-border: #e4e7ec;
+  --cf-border-strong: #d0d5dd;
+  --cf-text: #0a0a0b;
+  --cf-text-2: #475467;
+  --cf-text-3: #667085;
+  --cf-sidebar: #0a0a0b;
+  --cf-sidebar-border: #1e1e1e;
 }
 
 body {
@@ -718,7 +718,7 @@ body {
 .cf-sidebar__toggle:hover {
   color: #fff;
   border-color: var(--cf-blue);
-  background: rgb(var(--tk-saffron-rgb) / 0.12);
+  background: rgb(var(--tk-accent-rgb) / 0.12);
 }
 
 .cf-sidebar__nav {
@@ -764,7 +764,7 @@ body {
 }
 
 .cf-nav__item.is-active {
-  background: rgb(var(--tk-saffron-rgb) / 0.12);
+  background: rgb(var(--tk-accent-rgb) / 0.12);
   border-left-color: var(--cf-blue);
   color: #fff;
 }
@@ -925,7 +925,7 @@ body {
 .cf-outlet-card:hover,
 .cf-outlet-card.is-active {
   border-color: var(--cf-blue);
-  box-shadow: 0 10px 24px rgb(var(--tk-saffron-rgb) / 0.08);
+  box-shadow: 0 10px 24px rgb(var(--tk-accent-rgb) / 0.08);
   transform: translateY(-1px);
 }
 
@@ -1061,7 +1061,7 @@ body {
 
 .cf-metric--button:hover {
   border-color: var(--cf-blue);
-  box-shadow: 0 8px 18px rgb(var(--tk-saffron-rgb) / 0.08);
+  box-shadow: 0 8px 18px rgb(var(--tk-accent-rgb) / 0.08);
 }
 
 .cf-metric--button.is-active {
@@ -1313,7 +1313,7 @@ body {
 .cf-select:focus,
 .cf-textarea:focus {
   border-color: var(--cf-blue);
-  box-shadow: 0 0 0 3px rgb(var(--tk-saffron-rgb) / 0.08);
+  box-shadow: 0 0 0 3px rgb(var(--tk-accent-rgb) / 0.08);
 }
 
 .cf-input::placeholder,
@@ -2207,7 +2207,7 @@ body {
 
 .cf-product-card:hover {
   border-color: var(--cf-blue);
-  box-shadow: 0 4px 16px rgb(var(--tk-saffron-rgb) / 0.1);
+  box-shadow: 0 4px 16px rgb(var(--tk-accent-rgb) / 0.1);
 }
 
 .cf-product-card__cat {
@@ -2888,8 +2888,8 @@ body {
 
 .cf-login__grid {
   background-image:
-    linear-gradient(rgb(var(--tk-saffron-rgb) / 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--tk-saffron-rgb) / 0.08) 1px, transparent 1px);
+    linear-gradient(rgb(var(--tk-accent-rgb) / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--tk-accent-rgb) / 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -3027,7 +3027,7 @@ body {
   gap: 24px;
   margin: 24px 0;
   padding: 24px 26px;
-  border: 1px solid rgb(var(--tk-saffron-rgb) / 0.14);
+  border: 1px solid rgb(var(--tk-accent-rgb) / 0.14);
   background: linear-gradient(135deg, #eef3ff 0%, #ffffff 55%, #eef8ff 100%);
 }
 

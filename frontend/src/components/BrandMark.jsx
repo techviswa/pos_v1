@@ -1,21 +1,16 @@
 import React from "react";
 
-/** The Taskoora mark: a saffron tile with a "t", plus the wordmark unless compact. */
+/**
+ * The Taskoora logo: a rounded outline shape with an underline and a small rounded triangle,
+ * drawn in the current text colour (white on the dark sidebar, black on light pages).
+ * The wordmark is shown next to it unless compact.
+ */
 export const BrandMark = ({ compact = false, tone = "light", size = "md", className = "" }) => (
   <span className={`tk-brand tk-brand--${tone} tk-brand--${size} ${className}`.trim()}>
-    <svg aria-hidden="true" className="tk-brand__glyph" viewBox="0 0 32 32">
-      <defs>
-        <linearGradient id="tk-brand-fill" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#FCD34D" />
-          <stop offset="0.55" stopColor="#F59E0B" />
-          <stop offset="1" stopColor="#D97706" />
-        </linearGradient>
-      </defs>
-      <rect fill="url(#tk-brand-fill)" height="32" rx="9" width="32" />
-      <path
-        d="M13.4 7.5h4.1v5h5.2v3.8h-5.2v5.4c0 1.3.7 1.9 2 1.9h3.2v3.9h-3.9c-3.6 0-5.4-1.8-5.4-5.4v-5.8h-3.1v-3.8h3.1z"
-        fill="#0C1226"
-      />
+    <svg aria-hidden="true" className="tk-brand__glyph" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 272 176">
+      <path d="M22 42C38 17 76 7 110 9c40 3 62 34 58 76-3 27-26 37-66 37-40 0-76-3-88-27C6 76 10 58 22 42Z" strokeWidth="15" />
+      <path d="M206 101c6-9 17-9 23 0l29 39c6 8 2 13-8 13h-66c-10 0-14-5-8-13Z" strokeWidth="12" />
+      <path d="M10 166h126" strokeWidth="11" />
     </svg>
     {compact ? null : <span className="tk-brand__word">taskoora</span>}
   </span>

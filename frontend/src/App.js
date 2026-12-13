@@ -83,7 +83,7 @@ const preloadedRoutePages = [
 const AppShellLoader = ({ label = 'Loading...' }) => (
   <div className="min-h-screen flex items-center justify-center bg-white">
     <div className="text-center">
-      <div className="w-16 h-16 border-4 border-[#F59E0B] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <div className="w-16 h-16 border-4 border-[#002DF5] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
       <p className="text-[#475467] font-medium">{label}</p>
     </div>
   </div>
