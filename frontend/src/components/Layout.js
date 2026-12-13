@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "../contexts/AuthContext";
 import { SubscriptionBanner } from "./SubscriptionBanner";
+import { BrandMark } from "./BrandMark";
 import { useUi } from "../contexts/UiContext";
 import { getInitials } from "../lib/pos";
 import { useClientModules } from "../core/modules/store/useClientModules";
@@ -176,7 +177,7 @@ export const Layout = ({ title, children, billingMode = false }) => {
           <div className="cf-sidebar__logo">
             <div className="cf-sidebar__logo-row">
               <div className="cf-sidebar__brand">
-                {effectiveSidebarCollapsed ? "CF" : <>Cash<span>Flow</span></>}
+                <BrandMark compact={effectiveSidebarCollapsed} tone="light" />
               </div>
               <button
                 aria-label={effectiveSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}

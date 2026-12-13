@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { getApiErrorMessage } from "../lib/apiErrors";
+import { BrandMark } from "../components/BrandMark";
 import { getDefaultRouteForUser } from "../core/navigation/utils/defaultRoute";
 
 const getLoginErrorMessage = (error) => {
@@ -56,9 +57,10 @@ export const Login = () => {
       <div className="cf-login__left">
         <div className="cf-login__wrap">
           <div className="cf-login__brand">
-            Cash<span>Flow</span>
+            <BrandMark size="lg" tone="dark" />
           </div>
-          <div className="cf-login__tagline">Point of Sale - v1.0</div>
+          <h1 className="tk-auth__title">Welcome back</h1>
+          <div className="cf-login__tagline">Sign in to run your business.</div>
 
           {error ? (
             <div
@@ -134,7 +136,7 @@ export const Login = () => {
               disabled={loading}
               type="submit"
             >
-              {loading ? "Signing In..." : "Sign In ->"}
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
@@ -148,15 +150,27 @@ export const Login = () => {
       <div className="cf-login__right">
         <div className="cf-login__bg" />
         <div className="cf-login__grid" />
+        <div className="tk-auth__glow" aria-hidden="true" />
         <div className="cf-login__content">
-          <div className="cf-login__title">POS</div>
-          <div className="cf-login__desc">
-            <strong>Billing · Products · Staff</strong>
+          <BrandMark size="md" tone="light" />
+          <div className="cf-login__title">
+            Run it. Grow it.
             <br />
-            Complete point-of-sale solution
-            <br />
-            for retail &amp; small businesses.
+            <span>Own it.</span>
           </div>
+          <div className="cf-login__desc">
+            One platform for your counter, kitchen, stock, staff and customers. Every order, every rupee, connected.
+          </div>
+          <ul className="tk-auth__pills" aria-label="What Taskoora runs">
+            <li>Billing</li>
+            <li>Kitchen</li>
+            <li>Tables</li>
+            <li>QR ordering</li>
+            <li>Inventory</li>
+            <li>Staff</li>
+            <li>Loyalty</li>
+            <li>Reports</li>
+          </ul>
         </div>
       </div>
     </div>

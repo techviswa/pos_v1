@@ -543,7 +543,7 @@ export const Inventory = () => {
                   <td className="cf-table__mono">{item.expiry_date ? item.expiry_date.slice(0, 10) : "-"}</td>
                   <td className="cf-table__mono">{item.wastage_last_30_days || 0}</td>
                   <td className="cf-table__mono">{item.pilferage_last_30_days || 0}</td>
-                  <td style={{ display: "flex", gap: 6 }}>
+                  <td><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openEditDialog(item)}>
                       Edit
                     </button>
@@ -556,7 +556,7 @@ export const Inventory = () => {
                     <button className="cf-btn cf-btn--danger cf-btn--small" onClick={() => deleteInventoryItem(item)}>
                       Delete
                     </button>
-                  </td>
+                  </div></td>
                 </tr>
               ))}
               {!filteredInventory.length ? (

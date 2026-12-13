@@ -3,6 +3,7 @@ import { API_URL } from "../lib/apiUrl";
 import axios from "axios";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getApiErrorMessage } from "../lib/apiErrors";
+import { BrandMark } from "../components/BrandMark";
 
 
 export const ResetPassword = () => {
@@ -33,7 +34,7 @@ export const ResetPassword = () => {
       <div className="cf-login__left">
         <div className="cf-login__wrap">
           <div className="cf-login__brand">
-            Cash<span>Flow</span>
+            <BrandMark size="lg" tone="dark" />
           </div>
           <div className="cf-login__tagline">Set New Password</div>
 

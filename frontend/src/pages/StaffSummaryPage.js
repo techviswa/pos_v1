@@ -135,14 +135,14 @@ export const StaffSummaryPage = () => {
                     <td>{(member.assigned_outlets || []).map((outlet) => outlet.name).join(", ") || "No outlet assigned"}</td>
                     <td className="cf-table__mono">{formatCurrency(member.performance?.total_sales || 0, settings.currency)}</td>
                     <td>{member.active ? "Active" : "Inactive"}</td>
-                    <td style={{ display: "flex", gap: 6 }}>
+                    <td><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => navigate(`/staff/${member.id}/bio`)} type="button">
                         View Bio
                       </button>
                       <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => navigate(`/staff/${member.id}/activity`)} type="button">
                         Track Activity
                       </button>
-                    </td>
+                    </div></td>
                   </tr>
                 ))
               ) : (

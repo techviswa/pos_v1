@@ -710,7 +710,8 @@ export const Products = () => {
                       {product.active === false ? "Disabled" : product.stock <= 0 ? "Out of Stock" : product.stock <= LOW_STOCK_THRESHOLD ? `Only ${product.stock} left` : "In Stock"}
                     </span>
                   </td>
-                  <td style={{ display: "flex", gap: 6 }}>
+                  <td>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => toggleProductActive(product)} type="button">
                       {product.active === false ? "Enable" : "Disable"}
                     </button>
@@ -723,6 +724,7 @@ export const Products = () => {
                     <button className="cf-btn cf-btn--danger cf-btn--small" onClick={() => deleteProduct(product.id)} type="button">
                       Delete
                     </button>
+                    </div>
                   </td>
                 </tr>
               ))}

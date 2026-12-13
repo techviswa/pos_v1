@@ -499,7 +499,7 @@ export const Staff = () => {
                   data-testid={`staff-row-${member.email}`}
                   onClick={() => setSelectedStaffId(member.id)}
                   style={{
-                    background: selectedStaffId === member.id ? "rgba(0, 45, 245, 0.06)" : undefined,
+                    background: selectedStaffId === member.id ? "rgb(245 158 11 / 0.08)" : undefined,
                     cursor: "pointer",
                   }}
                 >

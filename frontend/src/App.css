@@ -104,9 +104,9 @@ html {
 }
 
 .cf-qr-category-tabs button.is-active {
-  border-color: #002df5;
+  border-color: var(--tk-saffron-600);
   background: #eff4ff;
-  color: #002df5;
+  color: var(--tk-saffron-600);
 }
 
 .cf-qr-category {
@@ -205,8 +205,8 @@ html {
   min-width: 76px;
   width: auto !important;
   padding: 0 14px;
-  border-color: #002df5 !important;
-  color: #002df5;
+  border-color: var(--tk-saffron-600) !important;
+  color: var(--tk-saffron-600);
 }
 
 .cf-qr-qty-control {
@@ -334,7 +334,7 @@ html {
 
 .cf-qr-success a {
   margin-top: 8px;
-  color: #002df5;
+  color: var(--tk-saffron-600);
   font-weight: 700;
   text-decoration: none;
 }
@@ -466,22 +466,58 @@ html {
   }
 }
 
+/* Taskoora palette: Midnight + Saffron. The --cf-* names are kept because every screen uses them. */
 :root {
-  --cf-blue: #002df5;
-  --cf-blue-hover: #0022b8;
-  --cf-red: #ff3b30;
-  --cf-red-hover: #d63026;
-  --cf-green: #34c759;
-  --cf-yellow: #ffcc00;
-  --cf-bg: #f4f5f7;
+  /* Midnight (brand base, primary actions) */
+  --tk-ink-950: #070b19;
+  --tk-ink-900: #0c1226;
+  --tk-ink-800: #141b36;
+  --tk-ink-700: #1f2849;
+  --tk-ink-600: #2f3a63;
+  /* Saffron (brand accent, highlights) */
+  --tk-saffron-300: #fcd34d;
+  --tk-saffron-400: #fbbf24;
+  --tk-saffron-500: #f59e0b;
+  --tk-saffron-600: #d97706;
+  --tk-saffron-700: #b45309;
+  --tk-saffron-rgb: 245 158 11;
+  --tk-saffron-tint: #fff7e6;
+  /* Status */
+  --tk-success: #15803d;
+  --tk-success-tint: #ecfdf3;
+  --tk-danger: #dc2626;
+  --tk-danger-tint: #fef2f2;
+  --tk-warning: #b45309;
+  --tk-info: #1d4ed8;
+  /* Shape, depth and motion */
+  --tk-radius-sm: 8px;
+  --tk-radius: 12px;
+  --tk-radius-lg: 16px;
+  --tk-radius-xl: 22px;
+  --tk-shadow-xs: 0 1px 2px rgba(12, 18, 38, 0.05);
+  --tk-shadow-sm: 0 1px 2px rgba(12, 18, 38, 0.04), 0 2px 8px rgba(12, 18, 38, 0.05);
+  --tk-shadow-md: 0 2px 4px rgba(12, 18, 38, 0.04), 0 10px 28px rgba(12, 18, 38, 0.08);
+  --tk-shadow-lg: 0 4px 8px rgba(12, 18, 38, 0.06), 0 24px 56px rgba(12, 18, 38, 0.16);
+  --tk-ring: 0 0 0 3px rgb(var(--tk-saffron-rgb) / 0.28);
+  --tk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --cf-blue: var(--tk-saffron-700);
+  --cf-blue-hover: #92400e;
+  --cf-red: var(--tk-danger);
+  --cf-red-hover: #b91c1c;
+  --cf-green: var(--tk-success);
+  --cf-yellow: var(--tk-saffron-400);
+  --cf-bg: #f7f6f3;
   --cf-surface: #ffffff;
-  --cf-border: #e4e7ec;
-  --cf-border-strong: #d0d5dd;
-  --cf-text: #0a0a0b;
-  --cf-text-2: #475467;
-  --cf-text-3: #98a2b3;
-  --cf-sidebar: #0a0a0b;
-  --cf-sidebar-border: #1e1e1e;
+  --cf-surface-2: #fbfaf8;
+  --cf-line: #eceae5;
+  --cf-border: #e7e4de;
+  --cf-border-strong: #d6d2ca;
+  --cf-text: #0c1226;
+  --cf-text-2: #474e66;
+  --cf-text-3: #6b7088;
+  --cf-sidebar: var(--tk-ink-900);
+  --cf-sidebar-border: rgba(255, 255, 255, 0.07);
 }
 
 body {
@@ -549,7 +585,7 @@ body {
 }
 
 .cf-topbar__title {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 15px;
   font-weight: 700;
 }
@@ -586,7 +622,7 @@ body {
 
 .cf-topbar__meta {
   color: var(--cf-text-3);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-size: 11px;
 }
 
@@ -599,7 +635,7 @@ body {
   justify-content: center;
   background: var(--cf-blue);
   color: #fff;
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 11px;
   font-weight: 700;
 }
@@ -649,7 +685,7 @@ body {
 
 .cf-sidebar__brand {
   color: #fff;
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 17px;
   font-weight: 900;
   letter-spacing: -0.5px;
@@ -661,7 +697,7 @@ body {
 
 .cf-sidebar__gst {
   color: #444;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-size: 10px;
   margin-top: 3px;
 }
@@ -682,7 +718,7 @@ body {
 .cf-sidebar__toggle:hover {
   color: #fff;
   border-color: var(--cf-blue);
-  background: rgba(0, 45, 245, 0.12);
+  background: rgb(var(--tk-saffron-rgb) / 0.12);
 }
 
 .cf-sidebar__nav {
@@ -728,7 +764,7 @@ body {
 }
 
 .cf-nav__item.is-active {
-  background: rgba(0, 45, 245, 0.12);
+  background: rgb(var(--tk-saffron-rgb) / 0.12);
   border-left-color: var(--cf-blue);
   color: #fff;
 }
@@ -889,7 +925,7 @@ body {
 .cf-outlet-card:hover,
 .cf-outlet-card.is-active {
   border-color: var(--cf-blue);
-  box-shadow: 0 10px 24px rgba(0, 45, 245, 0.08);
+  box-shadow: 0 10px 24px rgb(var(--tk-saffron-rgb) / 0.08);
   transform: translateY(-1px);
 }
 
@@ -901,7 +937,7 @@ body {
 }
 
 .cf-outlet-card__title {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 18px;
   font-weight: 700;
 }
@@ -984,7 +1020,7 @@ body {
 }
 
 .cf-page__header h1 {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 26px;
   font-weight: 900;
   letter-spacing: -0.5px;
@@ -1025,7 +1061,7 @@ body {
 
 .cf-metric--button:hover {
   border-color: var(--cf-blue);
-  box-shadow: 0 8px 18px rgba(0, 45, 245, 0.08);
+  box-shadow: 0 8px 18px rgb(var(--tk-saffron-rgb) / 0.08);
 }
 
 .cf-metric--button.is-active {
@@ -1044,7 +1080,7 @@ body {
 
 .cf-metric__value {
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 32px;
   font-weight: 900;
   letter-spacing: -1px;
@@ -1080,14 +1116,14 @@ body {
   align-items: center;
   margin-bottom: 20px;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 14px;
   font-weight: 700;
 }
 
 .cf-card__meta {
   color: var(--cf-text-3);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-size: 11px;
   font-weight: 400;
 }
@@ -1178,7 +1214,7 @@ body {
 }
 
 .cf-table-tile strong {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 15px;
 }
 
@@ -1241,7 +1277,7 @@ body {
   padding: 14px 16px;
   border-bottom: 1px solid var(--cf-border);
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1254,7 +1290,7 @@ body {
   border: 1px solid var(--cf-border);
   background: #fff;
   color: var(--cf-text);
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: var(--tk-font);
   font-size: 13px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1277,7 +1313,7 @@ body {
 .cf-select:focus,
 .cf-textarea:focus {
   border-color: var(--cf-blue);
-  box-shadow: 0 0 0 3px rgba(0, 45, 245, 0.08);
+  box-shadow: 0 0 0 3px rgb(var(--tk-saffron-rgb) / 0.08);
 }
 
 .cf-input::placeholder,
@@ -1320,7 +1356,7 @@ body {
 }
 
 .cf-table__mono {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
 }
 
 .cf-btn {
@@ -1332,7 +1368,7 @@ body {
   justify-content: center;
   gap: 7px;
   padding: 10px 20px;
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: var(--tk-font);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -1471,7 +1507,7 @@ body {
 
 .cf-chart-bar__value {
   color: var(--cf-text-2);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-weight: 600;
 }
 
@@ -1530,7 +1566,7 @@ body {
 .cf-billing-services .cf-btn { min-height: 36px; padding: 6px 12px; }
 
 .cf-billing__toolbar-title {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 16px;
   font-weight: 700;
 }
@@ -1672,7 +1708,7 @@ body {
 }
 
 .cf-table-overview__metric strong {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 22px;
   line-height: 1;
 }
@@ -1861,7 +1897,7 @@ body {
 .cf-table-category__title {
   margin: 0;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -1890,7 +1926,7 @@ body {
 
 .cf-table-category-manager__title {
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 16px;
   font-weight: 700;
 }
@@ -2052,7 +2088,7 @@ body {
 }
 
 .cf-table-chip__name {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 17px;
   font-weight: 600;
   line-height: 1.1;
@@ -2171,7 +2207,7 @@ body {
 
 .cf-product-card:hover {
   border-color: var(--cf-blue);
-  box-shadow: 0 4px 16px rgba(0, 45, 245, 0.1);
+  box-shadow: 0 4px 16px rgb(var(--tk-saffron-rgb) / 0.1);
 }
 
 .cf-product-card__cat {
@@ -2208,7 +2244,7 @@ body {
 
 .cf-product-card__price {
   color: var(--cf-blue);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 18px;
   font-weight: 700;
 }
@@ -2216,7 +2252,7 @@ body {
 .cf-product-card__stock {
   margin-top: 3px;
   color: var(--cf-text-3);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-size: 10px;
 }
 
@@ -2234,7 +2270,7 @@ body {
 }
 
 .cf-cart__title {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 14px;
   font-weight: 700;
 }
@@ -2331,7 +2367,7 @@ body {
 
 .cf-cart__qty-num,
 .cf-cart__item-total {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
 }
 
 .cf-cart__qty-num {
@@ -2381,7 +2417,7 @@ body {
 }
 
 .cf-billing-panel { padding-top: 16px; display: grid; gap: 16px; min-width: 0; }
-.cf-billing-panel h2, .cf-billing-panel h3 { font-family: "Outfit", sans-serif; font-weight: 600; margin: 0; }
+.cf-billing-panel h2, .cf-billing-panel h3 { font-family: var(--tk-font-display); font-weight: 600; margin: 0; }
 .cf-billing-panel h2 { font-size: 16px; }
 .cf-billing-panel h3 { font-size: 14px; }
 .cf-billing-panel p { margin: 4px 0 0; font-size: 13px; color: var(--cf-text-2); }
@@ -2419,7 +2455,7 @@ body {
   padding-top: 10px;
   border-top: 1px solid var(--cf-border);
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 18px;
   font-weight: 700;
 }
@@ -2486,7 +2522,7 @@ body {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--cf-border);
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 14px;
   font-weight: 700;
 }
@@ -2566,7 +2602,7 @@ body {
 
 .cf-app-error__panel h1 {
   margin: 0 0 10px;
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 24px;
 }
 
@@ -2605,7 +2641,7 @@ body {
 .cf-api-error h2 {
   margin: 0 0 8px;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 22px;
   font-weight: 800;
 }
@@ -2655,7 +2691,7 @@ body {
 
 .cf-dialog__title {
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 16px;
   font-weight: 700;
 }
@@ -2709,14 +2745,14 @@ body {
   max-width: 300px;
   margin: 0 auto;
   color: var(--cf-text);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-size: 11px;
   line-height: 1.8;
 }
 
 .cf-receipt__shop {
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 20px;
   font-weight: 900;
   letter-spacing: -0.5px;
@@ -2748,7 +2784,7 @@ body {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 2px solid var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 15px;
   font-weight: 700;
 }
@@ -2764,7 +2800,7 @@ body {
   padding-top: 12px;
   border-top: 1px dashed var(--cf-border);
   color: var(--cf-text-2);
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: var(--tk-font);
   font-size: 11px;
   text-align: center;
 }
@@ -2774,13 +2810,13 @@ body {
   padding: 10px 12px;
   border: 1px dashed var(--cf-text);
   text-align: center;
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: var(--tk-font);
   font-size: 11px;
 }
 
 .cf-receipt__offer-title {
   margin-bottom: 4px;
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 13px;
   font-weight: 700;
 }
@@ -2811,7 +2847,7 @@ body {
 .cf-login__brand {
   margin-bottom: 4px;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 40px;
   font-weight: 900;
   letter-spacing: -2px;
@@ -2825,7 +2861,7 @@ body {
 .cf-login__tagline {
   margin-bottom: 48px;
   color: var(--cf-text-3);
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--tk-font-mono);
   font-size: 13px;
 }
 
@@ -2852,8 +2888,8 @@ body {
 
 .cf-login__grid {
   background-image:
-    linear-gradient(rgba(0, 45, 245, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 45, 245, 0.08) 1px, transparent 1px);
+    linear-gradient(rgb(var(--tk-saffron-rgb) / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--tk-saffron-rgb) / 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -2865,7 +2901,7 @@ body {
 .cf-login__title {
   margin-bottom: 16px;
   color: #fff;
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 52px;
   font-weight: 900;
   letter-spacing: -2px;
@@ -2991,7 +3027,7 @@ body {
   gap: 24px;
   margin: 24px 0;
   padding: 24px 26px;
-  border: 1px solid rgba(0, 45, 245, 0.14);
+  border: 1px solid rgb(var(--tk-saffron-rgb) / 0.14);
   background: linear-gradient(135deg, #eef3ff 0%, #ffffff 55%, #eef8ff 100%);
 }
 
@@ -3022,7 +3058,7 @@ body {
 .cf-kitchen-hero__meta strong {
   display: block;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 24px;
   font-weight: 800;
 }
@@ -3054,7 +3090,7 @@ body {
 .cf-dashboard-hero h1 {
   margin: 0;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 28px;
   font-weight: 800;
 }
@@ -3140,7 +3176,7 @@ body {
 .cf-feedback-box__text {
   margin: 0 0 10px;
   color: var(--cf-text-2);
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: var(--tk-font);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -3191,7 +3227,7 @@ body {
 .cf-feedback-card h1 {
   margin: 0 0 8px;
   color: var(--cf-text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--tk-font-display);
   font-size: 28px;
   font-weight: 800;
 }

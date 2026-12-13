@@ -272,14 +272,14 @@ export const Manager = () => {
                     <td className="cf-table__mono">{new Date(request.requested_for).toLocaleDateString("en-IN")}</td>
                     <td>{request.note || "-"}</td>
                     <td style={{ textTransform: "capitalize" }}>{request.status}</td>
-                    <td style={{ display: "flex", gap: 6 }}>
+                    <td><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       <button className="cf-btn cf-btn--secondary cf-btn--small" disabled={request.status !== "pending"} onClick={() => updateSwapStatus(request.id, "approved")} type="button">
                         Approve
                       </button>
                       <button className="cf-btn cf-btn--secondary cf-btn--small" disabled={request.status !== "pending"} onClick={() => updateSwapStatus(request.id, "rejected")} type="button">
                         Reject
                       </button>
-                    </td>
+                    </div></td>
                   </tr>
                 ))
               ) : (
