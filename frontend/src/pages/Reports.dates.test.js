@@ -33,7 +33,7 @@ afterEach(async () => { await act(async () => root.unmount()); element.remove();
 test("invalid draft dates stay editable and never trigger a report request", async () => {
   await act(async () => root.render(<Reports />));
   expect(axios.get.mock.calls.every(([url]) => url.endsWith("/api/reports"))).toBe(true);
-  await change('[aria-label="Report period"]', "custom");
+  await act(async () => [...element.querySelectorAll('[aria-label="Report period"] button')].find((node) => node.textContent === "Pick dates").click());
   const before = reportCalls().length;
   await change('[aria-label="From date"]', "2026-10-23");
   await change('[aria-label="To date"]', "2026-10-01");

@@ -182,17 +182,16 @@ export const Reports = () => {
       : period === "today"
         ? "Today"
         : period === "week"
-          ? "This Week"
-          : "This Month";
+          ? "This week"
+          : "This month";
 
   const renderPeriodControls = () => (
     <div className="cf-table-toolbar">
-      <select aria-label="Report period" className="cf-select" onChange={(event) => { setDateError(""); setPeriod(event.target.value); }} style={{ width: 180 }} value={period}>
-        <option value="today">Today</option>
-        <option value="week">This Week</option>
-        <option value="month">This Month</option>
-        <option value="custom">Custom Range</option>
-      </select>
+      <div className="tk-cat-chips" role="group" aria-label="Report period" style={{ margin: 0 }}>
+        {[["today", "Today"], ["week", "This week"], ["month", "This month"], ["custom", "Pick dates"]].map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={period === value} className={period === value ? "is-active" : ""} onClick={() => { setDateError(""); if (period === value && value !== "custom") void fetchData(); else setPeriod(value); }}>{label}</button>
+        ))}
+      </div>
       {period === "custom" ? (
         <>
           <input
@@ -221,10 +220,9 @@ export const Reports = () => {
           }}>Apply dates</button>
         </>
       ) : null}
-      <button type="button" className="cf-btn cf-btn--secondary" onClick={() => { setDateError(""); if (period === "today") void fetchData(); else setPeriod("today"); }}>Reset to today</button>
       {dateError ? <span role="alert" style={{ color: "var(--cf-red)" }}>{dateError}</span> : null}
-      <span style={{ color: "var(--cf-text-3)", fontSize: 12 }}>
-        Showing: <b style={{ color: "var(--cf-text)" }}>{periodLabel}</b>
+      <span className="tk-subtle" style={{ marginLeft: "auto" }}>
+        Showing <b style={{ color: "var(--cf-text)" }}>{periodLabel}</b>
       </span>
     </div>
   );
@@ -266,22 +264,22 @@ export const Reports = () => {
 
         <div className="cf-tabs">
           <button className={`cf-tab ${activeTab === "date" ? "is-active" : ""}`} onClick={() => setActiveTab("date")}>
-            Sales by Date
+            Sales by day
           </button>
           <button className={`cf-tab ${activeTab === "product" ? "is-active" : ""}`} onClick={() => setActiveTab("product")}>
-            Sales by Product
+            Sales by dish
           </button>
           <button className={`cf-tab ${activeTab === "inventory" ? "is-active" : ""}`} onClick={() => setActiveTab("inventory")}>
-            Inventory Consumption
+            Ingredients used
           </button>
           <button className={`cf-tab ${activeTab === "feedback" ? "is-active" : ""}`} onClick={() => setActiveTab("feedback")}>
-            Customer Feedback
+            Guest feedback
           </button>
           <button className={`cf-tab ${activeTab === "customers" ? "is-active" : ""}`} onClick={() => setActiveTab("customers")}>
-            Customer Analytics
+            Customers
           </button>
           <button className={`cf-tab ${activeTab === "recipes" ? "is-active" : ""}`} onClick={() => setActiveTab("recipes")}>
-            Recipe Analytics
+            Recipe costs
           </button>
           {/* Scheduled reports cover every outlet, so outlet-restricted staff do not get this tab. */}
           {!user?.assigned_outlets?.length ? (

@@ -43,7 +43,6 @@ const buildFormFromMember = (member) => ({
   bio: normalizeStaffBio(member.bio),
 });
 
-const bioCompletionLabel = (member) => (member.profile_completed ? "Complete" : "Pending");
 
 const normalizePhone = (value) => {
   let digits = String(value || "").replace(/\D/g, "");
@@ -156,7 +155,8 @@ export const Staff = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [staff, setStaff] = useState([]);
-  const [selectedStaffId, setSelectedStaffId] = useState(null);
+  const [staffQuery, setStaffQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
   const [outlets, setOutlets] = useState([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showInviteDialog, setShowInviteDialog] = useState(false);
@@ -178,12 +178,6 @@ export const Staff = () => {
       ]);
       const nextStaff = staffResponse.data || [];
       setStaff(nextStaff);
-      setSelectedStaffId((current) => {
-        if (current && nextStaff.some((item) => item.id === current)) {
-          return current;
-        }
-        return nextStaff[0]?.id || null;
-      });
       setOutlets(outletsResponse.data || []);
       hasLoadedStaffRef.current = true;
     } catch (error) {
@@ -381,7 +375,9 @@ export const Staff = () => {
     </div>
   );
 
-  const selectedStaff = staff.find((member) => member.id === selectedStaffId) || null;
+  const staffRoles = [...new Set(staff.map((member) => member.role).filter(Boolean))];
+  const visibleStaff = staff.filter((member) => (!roleFilter || member.role === roleFilter)
+    && (!staffQuery.trim() || `${member.name} ${member.email} ${member.role}`.toLowerCase().includes(staffQuery.trim().toLowerCase())));
 
   if (loading) {
     return (
@@ -401,8 +397,8 @@ export const Staff = () => {
       <div className="cf-page" data-testid="staff-page">
         <div className="cf-page__header">
           <div>
-            <h1>User Right Management</h1>
-            <p>Control role visibility, outlet-wise access, and track staff performance so strong work is visible.</p>
+            <h1>Staff</h1>
+            <p>Who works here, which screens they can open, and how they are doing.</p>
           </div>
           <div className="cf-page__header-actions">
             <button
@@ -415,165 +411,118 @@ export const Staff = () => {
               }}
               type="button"
             >
-              Invite Staff
+              Invite by email
             </button>
             <button className="cf-btn cf-btn--primary" data-testid="add-staff-button" onClick={() => setShowAddDialog(true)} type="button">
-              + Add Staff
+              + Add staff
             </button>
           </div>
         </div>
 
         <div className="cf-metrics">
           <button className="cf-metric cf-metric--button" onClick={() => navigate("/staff/summary/team-members")} type="button">
-            <div className="cf-metric__label">Team Members</div>
+            <div className="cf-metric__label">Team</div>
             <div className="cf-metric__value">{staff.length}</div>
-            <div className="cf-metric__sub">Configured with custom rights</div>
+            <div className="cf-metric__sub">People with a sign-in</div>
           </button>
           <button className="cf-metric cf-metric--button" onClick={() => navigate("/staff/summary/active-users")} type="button">
-            <div className="cf-metric__label">Active Users</div>
+            <div className="cf-metric__label">Active</div>
             <div className="cf-metric__value">{staff.filter((member) => member.active).length}</div>
-            <div className="cf-metric__sub">Can sign in and operate</div>
+            <div className="cf-metric__sub">Can sign in today</div>
           </button>
           <button className="cf-metric cf-metric--button" onClick={() => navigate("/staff/summary/outlet-linked")} type="button">
-            <div className="cf-metric__label">Outlet-linked Staff</div>
+            <div className="cf-metric__label">Assigned to an outlet</div>
             <div className="cf-metric__value">{staff.filter((member) => (member.assigned_outlet_ids || []).length).length}</div>
-            <div className="cf-metric__sub">Mapped to outlet-wise rights</div>
+            <div className="cf-metric__sub">Only see their outlet</div>
           </button>
           <button className="cf-metric cf-metric--button" onClick={() => navigate("/staff/summary/tracked-sales")} type="button">
-            <div className="cf-metric__label">Tracked Sales</div>
+            <div className="cf-metric__label">Sales by staff</div>
             <div className="cf-metric__value">
               {formatCurrency(staff.reduce((sum, member) => sum + Number(member.performance?.total_sales || 0), 0), settings.currency)}
             </div>
-            <div className="cf-metric__sub">Attributed to logged-in staff</div>
+            <div className="cf-metric__sub">Bills made under each sign-in</div>
           </button>
-        </div>
-
-        <div className="cf-metrics" style={{ marginTop: 20 }}>
-          <button
-            className="cf-metric cf-metric--button"
-            disabled={!selectedStaff}
-            onClick={() => selectedStaff && navigate(`/staff/${selectedStaff.id}/bio`)}
-            type="button"
-          >
-            <div className="cf-metric__label">View Bio</div>
-            <div className="cf-metric__value">{selectedStaff ? bioCompletionLabel(selectedStaff) : "-"}</div>
-            <div className="cf-metric__sub">
-              {selectedStaff ? `${selectedStaff.name} · ${selectedStaff.bio?.employee_code || "No employee code"}` : "Select a staff member below"}
-            </div>
-          </button>
-          <button
-            className="cf-metric cf-metric--button"
-            disabled={!selectedStaff}
-            onClick={() => selectedStaff && navigate(`/staff/${selectedStaff.id}/activity`)}
-            type="button"
-          >
-            <div className="cf-metric__label">Track Activity</div>
-            <div className="cf-metric__value">{selectedStaff?.performance?.bills_count || 0}</div>
-            <div className="cf-metric__sub">
-              {selectedStaff ? `${selectedStaff.name} · ${formatCurrency(selectedStaff.performance?.total_sales || 0, settings.currency)}` : "Select a staff member below"}
-            </div>
-          </button>
-        </div>
-
-        <div style={{ color: "var(--cf-text-3)", fontSize: 12, marginTop: 10, marginBottom: 18 }}>
-          {selectedStaff ? `Selected staff: ${selectedStaff.name}` : "Select a staff member from the table to open bio or activity."}
         </div>
 
         <div className="cf-table-wrap">
+          <div className="cf-table-toolbar tk-toolbar">
+            <input className="cf-search" aria-label="Search staff" placeholder="Search name, email or role..." value={staffQuery} onChange={(event) => setStaffQuery(event.target.value)} />
+            {staffRoles.length > 1 ? (
+              <div className="tk-cat-chips" role="group" aria-label="Role" style={{ margin: 0 }}>
+                <button type="button" aria-pressed={!roleFilter} className={!roleFilter ? "is-active" : ""} onClick={() => setRoleFilter("")}>Everyone</button>
+                {staffRoles.map((role) => <button type="button" key={role} aria-pressed={roleFilter === role} className={roleFilter === role ? "is-active" : ""} onClick={() => setRoleFilter(roleFilter === role ? "" : role)}>{role} <span className="tk-chipcount">{staff.filter((member) => member.role === role).length}</span></button>)}
+              </div>
+            ) : null}
+          </div>
           <table className="cf-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Rights</th>
+                <th>Person</th>
+                <th>Role</th>
                 <th>Outlets</th>
-                <th>Bio</th>
-                <th>Performance</th>
+                <th>Sales</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
-              {staff.map((member) => (
-                <tr
-                  key={member.id}
-                  data-testid={`staff-row-${member.email}`}
-                  onClick={() => setSelectedStaffId(member.id)}
-                  style={{
-                    background: selectedStaffId === member.id ? "rgba(0, 45, 245, 0.06)" : undefined,
-                    cursor: "pointer",
-                  }}
-                >
+              {visibleStaff.map((member) => {
+                const rights = (member.permissions || []).map((permission) => PERMISSION_LABELS[permission]).filter(Boolean);
+                return (
+                <tr key={member.id} data-testid={`staff-row-${member.email}`} className={member.active ? "" : "tk-row-muted"}>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{member.name}</div>
-                    <div style={{ color: "var(--cf-text-3)", fontSize: 12 }}>{member.email}</div>
+                    <div className="tk-person">
+                      <span className="tk-avatar" aria-hidden="true">{String(member.name || "?").trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
+                      <div>
+                        <strong>{member.name}</strong>
+                        <small>{member.email}</small>
+                      </div>
+                    </div>
                   </td>
                   <td>
-                    <div style={{ fontWeight: 500 }}>{member.role}</div>
-                    <div style={{ color: "var(--cf-text-3)", fontSize: 12 }}>
-                      {(member.permissions || []).map((permission) => PERMISSION_LABELS[permission]).join(", ") || "No rights"}
+                    <div style={{ fontWeight: 600 }}>{member.role}</div>
+                    <div className="tk-subtle" title={rights.join(", ") || "No screens"}>
+                      {member.role === "Owner" ? "Everything" : rights.length ? `${rights.length} ${rights.length === 1 ? "screen" : "screens"}` : "No screens yet"}
                     </div>
                   </td>
                   <td>
                     {(member.assigned_outlets || []).length ? (
-                      <div style={{ color: "var(--cf-text-2)", fontSize: 12 }}>
-                        {member.assigned_outlets.map((outlet) => outlet.name).join(", ")}
-                      </div>
+                      <span>{member.assigned_outlets.map((outlet) => outlet.name).join(", ")}</span>
                     ) : (
-                      <span style={{ color: "var(--cf-text-3)" }}>{member.role === "Owner" ? "All outlets" : "No outlet assigned"}</span>
+                      <span className="tk-subtle">{member.role === "Owner" ? "All outlets" : "All outlets they can open"}</span>
                     )}
                   </td>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{bioCompletionLabel(member)}</div>
-                    <div style={{ color: "var(--cf-text-3)", fontSize: 12 }}>
-                      {member.bio?.employee_code || "No employee code"} {member.bio?.joining_date ? `· Joined ${member.bio.joining_date}` : ""}
-                    </div>
+                    {Number(member.performance?.bills_count || 0) ? (
+                      <>
+                        <div className="cf-table__mono">{formatCurrency(member.performance?.total_sales || 0, settings.currency)}</div>
+                        <div className="tk-subtle">{member.performance.bills_count} {Number(member.performance.bills_count) === 1 ? "bill" : "bills"}{member.performance?.last_bill_at ? ` · last ${new Date(member.performance.last_bill_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</div>
+                      </>
+                    ) : <span className="tk-subtle">No sales yet</span>}
                   </td>
                   <td>
-                    <div className="cf-table__mono">{member.performance?.bills_count || 0} bills</div>
-                    <div className="cf-table__mono">{formatCurrency(member.performance?.total_sales || 0, settings.currency)}</div>
-                    <div style={{ color: "var(--cf-text-3)", fontSize: 12 }}>
-                      {member.performance?.last_bill_at ? new Date(member.performance.last_bill_at).toLocaleString("en-IN") : "No sales yet"}
-                    </div>
+                    <span className={`cf-badge ${member.active ? "cf-badge--green" : "cf-badge--gray"}`}>{member.active ? "Active" : "Turned off"}</span>
+                    {!member.profile_completed ? <div className="tk-subtle" style={{ marginTop: 4 }}>Profile incomplete</div> : null}
                   </td>
                   <td>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <span className={`cf-badge ${member.active ? "cf-badge--green" : "cf-badge--gray"}`}>
-                        {member.active ? "Active" : "Inactive"}
-                      </span>
-                      <span className={`cf-badge ${member.profile_completed ? "cf-badge--blue" : "cf-badge--amber"}`}>
-                        Profile {member.profile_completed ? "Complete" : "Pending"}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <span className={`cf-badge ${selectedStaffId === member.id ? "cf-badge--blue" : "cf-badge--gray"}`}>
-                        {selectedStaffId === member.id ? "Selected" : "Select"}
-                      </span>
-                      <button
-                        className="cf-btn cf-btn--secondary cf-btn--small"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          openEdit(member);
-                        }}
-                        type="button"
-                      >
-                        Edit Rights
-                      </button>
-                      <button
-                        className="cf-btn cf-btn--secondary cf-btn--small"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          toggleStaffActive(member);
-                        }}
-                        type="button"
-                      >
-                        {member.active ? "Disable" : "Enable"}
-                      </button>
+                    <div className="tk-rowactions">
+                      <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openEdit(member)} type="button">Edit access</button>
+                      <details className="tk-more">
+                        <summary aria-label={`More actions for ${member.name}`}>•••</summary>
+                        <div className="tk-more__menu">
+                          <button type="button" onClick={() => navigate(`/staff/${member.id}/bio`)}>Profile</button>
+                          <button type="button" onClick={() => navigate(`/staff/${member.id}/activity`)}>Activity</button>
+                          <button type="button" className={member.active ? "is-danger" : ""} onClick={(event) => { event.currentTarget.closest("details").open = false; toggleStaffActive(member); }}>{member.active ? "Turn off sign-in" : "Turn sign-in back on"}</button>
+                        </div>
+                      </details>
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
+              {!visibleStaff.length ? (
+                <tr><td colSpan="6" className="tk-subtle">{staff.length ? "No one matches this search." : "No staff yet. Add your team so each person signs in with their own account."}</td></tr>
+              ) : null}
             </tbody>
           </table>
         </div>

@@ -143,25 +143,29 @@ export const Customers = () => {
       <div className="cf-page" data-testid="customers-page">
         <div className="cf-page__header">
           <div>
-            <h1>Customers &amp; Loyalty</h1>
-            <p>
-              Orders and bills with a phone number build the guest's profile. Visits and spending come from bills.
-              {loyalty?.enabled ? ` Guests earn ${loyalty.earn_percent}% back as points (1 point = ${formatCurrency(loyalty.point_value)}), usable for up to ${loyalty.max_redeem_percent}% of a bill${loyalty.expiry_months ? `, valid ${loyalty.expiry_months} months` : ""}.` : " The loyalty programme is switched off."}
+            <h1>Customers</h1>
+            <p>Built from bills and QR orders with a phone number: who they are, how often they come and what they spend.</p>
+            <p className="tk-loyalty-line">
+              <span className={`tk-dot ${loyalty?.enabled ? "is-on" : ""}`} aria-hidden="true" />
+              {loyalty?.enabled
+                ? `Loyalty on: ${loyalty.earn_percent}% back as points (1 point = ${formatCurrency(loyalty.point_value)}), up to ${loyalty.max_redeem_percent}% of a bill${loyalty.expiry_months ? `, valid ${loyalty.expiry_months} months` : ""}`
+                : "Loyalty programme is off"}
             </p>
           </div>
           <div className="cf-page__header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="cf-btn cf-btn--secondary" disabled={!rows.length} type="button" onClick={exportCsv}>Export CSV</button>
-            {isManager(user) && settings ? <button className="cf-btn cf-btn--secondary" type="button" onClick={() => setSettingsForm(settings)}>Programme rules</button> : null}
-            <button className="cf-btn cf-btn--primary" type="button" onClick={() => setCreating(emptyNew())}>Add customer</button>
+            {isManager(user) && settings ? <button className="cf-btn cf-btn--secondary" type="button" onClick={() => setSettingsForm(settings)}>Loyalty rules</button> : null}
+            <button className="cf-btn cf-btn--primary" type="button" onClick={() => setCreating(emptyNew())}>+ Add customer</button>
           </div>
         </div>
 
         {loadError ? <ApiErrorPanel error={loadError} onRetry={load} /> : null}
 
         <div className="cf-metrics">
-          <div className="cf-metric"><div className="cf-metric__label">Customers</div><div className="cf-metric__value">{stats?.customers ?? "-"}</div></div>
-          <div className="cf-metric"><div className="cf-metric__label">Came back</div><div className="cf-metric__value">{stats?.repeat_customers ?? "-"}</div></div>
-          <div className="cf-metric"><div className="cf-metric__label">Points held by guests</div><div className="cf-metric__value">{stats?.outstanding_points ?? "-"}</div><div className="cf-metric__sub">worth {formatCurrency(stats?.outstanding_points_value)}</div></div>
+          <div className="cf-metric"><div className="cf-metric__label">Customers</div><div className="cf-metric__value">{stats?.customers ?? "-"}</div><div className="cf-metric__sub">With a phone number on file</div></div>
+          <div className="cf-metric"><div className="cf-metric__label">Came back</div><div className="cf-metric__value">{stats?.repeat_customers ?? "-"}</div>
+            <div className="cf-metric__sub">{stats?.customers ? `${Math.round((Number(stats.repeat_customers || 0) / Number(stats.customers)) * 100)}% visited more than once` : "Visited more than once"}</div></div>
+          <div className="cf-metric"><div className="cf-metric__label">Points held by guests</div><div className="cf-metric__value">{stats?.outstanding_points ?? "-"}</div><div className="cf-metric__sub">Worth {formatCurrency(stats?.outstanding_points_value)} in future discounts</div></div>
         </div>
 
         {settingsForm ? (
@@ -211,66 +215,71 @@ export const Customers = () => {
           </form>
         ) : null}
 
-        <div className="cf-card cf-card--padded" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          <input aria-label="Search customers" className="cf-input" placeholder="Search name, phone or email" style={{ flex: "2 1 200px" }} value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
-          <select aria-label="Sort" className="cf-select" style={{ width: "auto" }} value={filters.sort} onChange={(event) => setFilters({ ...filters, sort: event.target.value })}>
-            <option value="recent">Last visit</option>
-            <option value="spend">Highest spend</option>
-            <option value="visits">Most visits</option>
-            <option value="points">Most points</option>
-            <option value="name">Name</option>
-          </select>
-          <select aria-label="Show" className="cf-select" style={{ width: "auto" }} value={filters.celebrations || (filters.inactive_days ? `i${filters.inactive_days}` : "")}
-            onChange={(event) => {
-              const value = event.target.value;
-              setFilters({ ...filters, celebrations: value.startsWith("c") ? value.slice(1) : "", inactive_days: value.startsWith("i") ? value.slice(1) : "" });
-            }}>
-            <option value="">Everyone</option>
-            <option value="c7">Birthday/anniversary in 7 days</option>
-            <option value="c30">Birthday/anniversary in 30 days</option>
-            <option value="i30">Not seen for 30 days</option>
-            <option value="i90">Not seen for 90 days</option>
+        <div className="cf-table-toolbar tk-toolbar tk-customer-tools">
+          <input aria-label="Search customers" className="cf-search" placeholder="Search name, phone or email..." value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
+          <div className="tk-cat-chips" role="group" aria-label="Show" style={{ margin: 0 }}>
+            {[["", "Everyone"], ["c7", "Birthdays & anniversaries this week"], ["c30", "This month"], ["i30", "Not seen in 30 days"], ["i90", "Not seen in 90 days"]].map(([value, label]) => {
+              const current = filters.celebrations ? `c${filters.celebrations}` : filters.inactive_days ? `i${filters.inactive_days}` : "";
+              return <button key={value || "all"} type="button" aria-pressed={current === value} className={current === value ? "is-active" : ""}
+                onClick={() => setFilters({ ...filters, celebrations: value.startsWith("c") ? value.slice(1) : "", inactive_days: value.startsWith("i") ? value.slice(1) : "" })}>{label}</button>;
+            })}
+          </div>
+          <select aria-label="Sort" className="cf-select tk-sort" value={filters.sort} onChange={(event) => setFilters({ ...filters, sort: event.target.value })}>
+            <option value="recent">Sort: last visit</option>
+            <option value="spend">Sort: highest spend</option>
+            <option value="visits">Sort: most visits</option>
+            <option value="points">Sort: most points</option>
+            <option value="name">Sort: name</option>
           </select>
         </div>
 
-        <div className="cf-grid-2" style={{ alignItems: "start", marginTop: 12 }}>
-          <div className="cf-card cf-card--padded" style={{ overflowX: "auto" }}>
+        <div className={`tk-customers${selected ? " has-profile" : ""}`}>
+          <div className="cf-table-wrap">
             {rows.length ? (
               <table className="cf-table">
-                <thead><tr><th>Customer</th><th>Visits</th><th>Spent</th><th>Points</th><th>Last visit</th></tr></thead>
+                <thead><tr><th>Customer</th><th>Visits</th><th>Spent</th>{selected ? null : <th>Points</th>}<th>Last visit</th></tr></thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.id} onClick={() => open(row.id)} style={{ cursor: "pointer", background: selected?.id === row.id ? "var(--cf-surface-2, #f2f4f7)" : undefined }}>
+                    <tr key={row.id} onClick={() => open(row.id)} className={`tk-clickrow${selected?.id === row.id ? " is-selected" : ""}`}>
                       <td>
-                        <b>{row.name}</b><div className="cf-card__meta">{row.phone}</div>
+                        <div className="tk-person">
+                          <span className="tk-avatar" aria-hidden="true">{String(row.name || "?").trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
+                          <div><strong>{row.name}</strong><small>{row.phone}{(row.tags || []).length ? ` · ${row.tags.join(", ")}` : ""}</small></div>
+                        </div>
                         {(row.qr_guest_names || []).filter((name) => name.toLowerCase() !== row.name.toLowerCase()).length > 0 && <div className="cf-card__meta">QR guest names: {(row.qr_guest_names || []).filter((name) => name.toLowerCase() !== row.name.toLowerCase()).join(", ")}</div>}
                         {row.birthday_in_days !== null && row.birthday_in_days <= 7 ? <span className="cf-badge cf-badge--amber">Birthday {row.birthday_in_days ? `in ${row.birthday_in_days}d` : "today"}</span> : null}
                         {row.anniversary_in_days !== null && row.anniversary_in_days <= 7 ? <span className="cf-badge cf-badge--amber">Anniversary {row.anniversary_in_days ? `in ${row.anniversary_in_days}d` : "today"}</span> : null}
                       </td>
-                      <td>{row.visit_count}</td>
-                      <td>{formatCurrency(row.total_spent)}</td>
-                      <td>{row.loyalty_points}</td>
-                      <td>{formatDateTime(row.last_visit_at)}</td>
+                      <td className="cf-table__mono">{row.visit_count}</td>
+                      <td className="cf-table__mono">{formatCurrency(row.total_spent)}</td>
+                      {selected ? null : <td className="cf-table__mono">{row.loyalty_points}</td>}
+                      <td className="tk-subtle">{formatDateTime(row.last_visit_at)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            ) : <p className="cf-card__meta">No customers match.</p>}
+            ) : <p className="tk-empty">{stats?.customers ? "No customers match this search or filter." : "No customers yet. They appear here once a bill or QR order has a phone number."}</p>}
           </div>
 
           {selected ? (
-            <div className="cf-card cf-card--padded" data-testid="customer-profile">
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <h2 style={{ margin: 0 }}>{selected.name}</h2>
+            <div className="cf-card cf-card--padded tk-profile" data-testid="customer-profile">
+              <div className="tk-profile__head">
+                <div className="tk-person">
+                  <span className="tk-avatar tk-avatar--lg" aria-hidden="true">{String(selected.name || "?").trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
+                  <div><h2>{selected.name}</h2><small>Customer since {formatDateTime(selected.first_visit_at)}</small></div>
+                </div>
                 <button className="cf-btn cf-btn--secondary cf-btn--small" type="button" onClick={() => setSelected(null)}>Close</button>
               </div>
-              <p className="cf-card__meta">
-                {selected.visit_count} visits · spent {formatCurrency(selected.total_spent)} · average {formatCurrency(selected.average_spend)} · since {formatDateTime(selected.first_visit_at)}
-              </p>
-              <div className="cf-metrics">
-                <div className="cf-metric"><div className="cf-metric__label">Points</div><div className="cf-metric__value">{selected.loyalty_points}</div>
-                  {selected.next_points_expiry ? <div className="cf-metric__sub">some expire {formatDateTime(selected.next_points_expiry)}</div> : null}</div>
+              <div className="tk-profile__stats">
+                <div><b>{selected.visit_count}</b><span>Visits</span></div>
+                <div><b>{formatCurrency(selected.total_spent)}</b><span>Spent</span></div>
+                <div><b>{formatCurrency(selected.average_spend)}</b><span>Average bill</span></div>
+                <div><b>{selected.loyalty_points}</b><span>Points{selected.next_points_expiry ? ` · some expire ${formatDateTime(selected.next_points_expiry)}` : ""}</span></div>
               </div>
+              {selected.favourites.length ? (
+                <p className="tk-profile__fav">Usually orders: <b>{selected.favourites.map((item) => `${item.name} (${item.quantity})`).join(", ")}</b></p>
+              ) : null}
+              <div className="tk-profile__section">Details</div>
 
               <form onSubmit={saveProfile} style={{ display: "grid", gap: 8, marginTop: 12 }}>
                 <div className="cf-grid-2">
@@ -296,20 +305,19 @@ export const Customers = () => {
                 </div>
               </form>
 
-              <form onSubmit={saveAdjust} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+              <div className="tk-profile__section">Adjust points</div>
+              <form onSubmit={saveAdjust} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <input aria-label="Points to add or remove" className="cf-input" placeholder="+/- points" required step="1" style={{ flex: "1 1 90px" }} type="number" value={adjust.points} onChange={(event) => setAdjust({ ...adjust, points: event.target.value })} />
                 <input aria-label="Reason" className="cf-input" placeholder="Reason" required style={{ flex: "2 1 150px" }} value={adjust.reason} onChange={(event) => setAdjust({ ...adjust, reason: event.target.value })} />
                 <button className="cf-btn cf-btn--secondary" type="submit">Adjust points</button>
               </form>
 
-              {selected.favourites.length ? (
-                <p className="cf-card__meta" style={{ marginTop: 12 }}>Usually orders: {selected.favourites.map((item) => `${item.name} (${item.quantity})`).join(", ")}</p>
-              ) : null}
               {selected.gift_cards.length ? (
                 <p className="cf-card__meta">Gift cards: {selected.gift_cards.map((card) => `${card.code} ${formatCurrency(card.balance)} ${card.status}`).join(" · ")}</p>
               ) : null}
 
-              <div className="cf-page__overline" style={{ marginTop: 12 }}>Points history</div>
+              <div className="tk-profile__section">Points history</div>
+              {!selected.loyalty_history.length ? <p className="tk-subtle">No points earned or used yet.</p> : null}
               <table className="cf-table">
                 <tbody>
                   {selected.loyalty_history.slice(0, 30).map((entry) => (
@@ -323,7 +331,8 @@ export const Customers = () => {
                 </tbody>
               </table>
 
-              <div className="cf-page__overline" style={{ marginTop: 12 }}>Bills</div>
+              <div className="tk-profile__section">Bills</div>
+              {!selected.bills.length ? <p className="tk-subtle">No bills yet.</p> : null}
               <table className="cf-table">
                 <tbody>
                   {selected.bills.slice(0, 30).map((bill) => (

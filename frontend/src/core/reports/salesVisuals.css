@@ -20,3 +20,7 @@
 .sales-visual summary { cursor: pointer; margin-top: 16px; font-size: 13px; }
 @media (max-width: 900px) { .sales-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .sales-charts-grid { grid-template-columns: minmax(0, 1fr); } .sales-chart { height: 230px; } .sales-heading label { width: 100%; } }
+.sales-kpis > .cf-card, .sales-charts-grid > .cf-card { margin: 0 !important; }
+.sales-charts-grid { align-items: start; }
+.sales-kpis .sales-help { margin-bottom: 0; }
+.sales-track span { background: var(--cf-blue, #002df5); }
