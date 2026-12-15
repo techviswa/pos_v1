@@ -805,3 +805,61 @@ button.cf-badge { border: 0; cursor: pointer; font-family: inherit; }
 .tk-ticket__more button.is-danger { color: #b42318; }
 @media (max-width: 1100px) { .tk-kds { grid-template-columns: repeat(4, 280px); } }
 .tk-ticket__request { grid-column: 2 / -1; padding: 6px 10px; border-radius: 6px; background: #fffaeb; color: #93370d; font-size: 14px; font-style: normal; font-weight: 700; }
+
+/* ---------- Settings: side menu + one section at a time ---------- */
+.tk-settings__header { position: sticky; top: 0; z-index: 4; margin: -8px 0 16px; padding: 8px 0 12px; background: var(--cf-bg); }
+.tk-unsaved { display: inline-flex; align-items: center; gap: 6px; color: #b54708; font-size: 13px; font-weight: 700; }
+.tk-unsaved::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f79009; }
+.tk-settings { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
+.tk-settings__nav { position: sticky; top: 84px; display: grid; gap: 4px; }
+.tk-settings__nav button { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--cf-text); font: inherit; text-align: left; cursor: pointer; }
+.tk-settings__nav button:hover { background: #fff; border-color: var(--cf-border); }
+.tk-settings__nav button.is-active { background: #fff; border-color: var(--cf-border); box-shadow: inset 3px 0 0 var(--cf-blue); }
+.tk-settings__nav strong { font-size: 14px; font-weight: 700; }
+.tk-settings__nav small { color: var(--cf-text-3); font-size: 12px; }
+.tk-settings__body.cf-settings-grid { grid-template-columns: minmax(0, 1fr); max-width: 820px; gap: 16px; }
+.tk-settings__body [hidden] { display: none !important; }
+.tk-settings__group { display: grid; gap: 16px; }
+.tk-settings__lead { margin: -6px 0 16px; color: var(--cf-text-2); font-size: 13px; }
+.tk-settings__body .cf-checkbox-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.tk-settings__body .cf-checkbox-row label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--cf-border); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tk-settings__body .cf-checkbox-row label:has(input:checked) { border-color: var(--cf-blue); background: #f5f7ff; }
+.tk-settings__body .cf-checkbox-row input { width: 16px; height: 16px; accent-color: var(--cf-blue); }
+@media (max-width: 900px) {
+  .tk-settings { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tk-settings__nav { position: static; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .tk-settings__nav::-webkit-scrollbar { display: none; }
+  .tk-settings__nav button { flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--cf-border); border-radius: 999px; background: #fff; }
+  .tk-settings__nav button.is-active { border-color: #0a0a0b; background: #0a0a0b; color: #fff; box-shadow: none; }
+  .tk-settings__nav small { display: none; }
+  .tk-settings__header { position: static; }
+}
+
+/* ---------- Products: compact rows, overflow menu, stepped form ---------- */
+.tk-dishcell { display: flex; align-items: center; gap: 12px; min-width: 220px; }
+.tk-dishcell strong { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; }
+.tk-dishcell small { display: block; margin-top: 3px; color: var(--cf-text-3); font-size: 12px; }
+.tk-margin { display: block; color: #067647; font-family: var(--tk-font); font-size: 11px; font-weight: 600; }
+.tk-rowactions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.tk-more { position: relative; }
+.tk-more summary { display: grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--cf-border); border-radius: 8px; background: #fff; color: var(--cf-text-2); font-size: 11px; letter-spacing: 1px; list-style: none; cursor: pointer; }
+.tk-more summary::-webkit-details-marker { display: none; }
+.tk-more[open] summary { border-color: #0a0a0b; }
+.tk-more__menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; min-width: 180px; padding: 6px; border: 1px solid var(--cf-border); border-radius: 10px; background: #fff; box-shadow: var(--tk-shadow-md, 0 10px 30px rgb(16 24 40 / 0.12)); }
+.tk-more__menu button { padding: 9px 10px; border: 0; border-radius: 6px; background: none; color: var(--cf-text); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.tk-more__menu button:hover { background: #f2f4f7; }
+.tk-more__menu button.is-danger { color: #b42318; }
+
+.tk-steps { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; margin: 0 0 8px; padding: 4px; border-radius: 10px; background: #f2f4f7; overflow-x: auto; }
+.tk-steps button { display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--cf-text-2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.tk-steps button span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e4e7ec; font-size: 11px; }
+.tk-steps button.is-active { background: #fff; color: var(--cf-text); box-shadow: 0 1px 3px rgb(16 24 40 / 0.1); }
+.tk-steps button.is-active span { background: var(--cf-blue); color: #fff; }
+.tk-steps__hint { margin: 0 0 14px; color: var(--cf-text-2); font-size: 13px; }
+[data-step][hidden] { display: none !important; }
+.cf-dialog-content:has(.tk-steps) { width: min(760px, calc(100vw - 24px)); max-width: 760px !important; }
+.cf-dialog-scroll:has(> .tk-steps) { display: flex; flex-wrap: wrap; column-gap: 12px; align-content: flex-start; padding-right: 4px; }
+.cf-dialog-scroll:has(> .tk-steps) > * { flex: 1 1 100%; min-width: 0; }
+.cf-dialog-scroll:has(> .tk-steps) > .tk-third { flex: 1 1 calc(33.333% - 8px); }
+.cf-dialog-scroll .cf-input, .cf-dialog-scroll .cf-select, .cf-dialog-scroll .cf-textarea { max-width: 100%; box-sizing: border-box; }
+@media (max-width: 600px) { .cf-dialog-scroll:has(> .tk-steps) > .tk-third { flex-basis: 100%; } }

@@ -45,19 +45,20 @@ const parseSimpleLines = (value) =>
 
 const formatSimpleLines = (items = []) => items.join("\n");
 
-const deriveAddonSelections = (product, products) => {
-  const options = product?.addon_options || [];
-  return options
-    .map((option) => {
-      if (option.id) return option.id;
-      const match = products.find((candidate) => candidate.name === option.name);
-      return match?.id || null;
-    })
-    .filter(Boolean);
+// An add-on is "linked" when it points at another product (linked_product_id). Its own id is the add-on row's id,
+// not a product id, so it must never be used to look a product up. Older data may still hold the product id as id.
+const linkedAddonProductId = (option, products = []) => {
+  if (option?.linked_product_id) return option.linked_product_id;
+  if (option?.id && products.some((candidate) => candidate.id === option.id)) return option.id;
+  if (!option?.id) return products.find((candidate) => candidate.name === option?.name)?.id || null;
+  return null;
 };
 
-const deriveCustomAddonText = (product = []) =>
-  formatOptionText((product?.addon_options || []).filter((option) => !option.id));
+export const deriveAddonSelections = (product, products = []) =>
+  (product?.addon_options || []).map((option) => linkedAddonProductId(option, products)).filter(Boolean);
+
+export const deriveCustomAddonText = (product, products = []) =>
+  formatOptionText((product?.addon_options || []).filter((option) => !linkedAddonProductId(option, products)));
 
 const createDefaultChannelSettings = (price = "", active = true) =>
   MENU_CHANNELS.reduce((settings, channel) => {
@@ -104,6 +105,15 @@ export const computeDraftRecipeCost = (lines = [], inventoryCatalog = []) =>
     return sum + (Number(inventoryItem?.conversion_cost || 0) * quantity);
   }, 0);
 
+// The add/edit form is split into steps; every field stays mounted, so nothing typed is lost when switching.
+const PRODUCT_STEPS = [
+  { key: "basics", label: "Basics", hint: "Name, photo, price, stock, category and food type. This is all a simple dish needs." },
+  { key: "qr", label: "QR menu & allergens", hint: "Description guests read, allergens, and whether it shows on the QR menu." },
+  { key: "options", label: "Sizes & extras", hint: "Sizes, add-ons, choice groups and ingredients guests can skip." },
+  { key: "recipe", label: "Recipe", hint: "Ingredients used per sale, so inventory goes down by itself." },
+  { key: "where", label: "Where it sells", hint: "Different prices or availability per channel and per outlet." },
+];
+
 export const Products = () => {
   const { user } = useAuth();
   // Barcodes are a plan feature: the field shows when the plan includes it (or a product already has a code).
@@ -117,6 +127,7 @@ export const Products = () => {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [showDialog, setShowDialog] = useState(false);
+  const [formStep, setFormStep] = useState("basics");
   const [showStockDialog, setShowStockDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [stockTarget, setStockTarget] = useState(null);
@@ -212,6 +223,7 @@ export const Products = () => {
   }, [products, query, category]);
 
   const openModal = (product = null) => {
+    setFormStep("basics");
     const basePrice = product?.base_price ?? product?.price ?? "";
     const baseActive = product?.base_active ?? product?.active ?? true;
     const nextChannelSettings = MENU_CHANNELS.reduce((settings, channel) => {
@@ -247,7 +259,7 @@ export const Products = () => {
       outlet_overrides: nextOutletOverrides,
       variationText: formatOptionText(product?.variation_options || []),
       addonProductIds: deriveAddonSelections(product, products),
-      customAddonText: deriveCustomAddonText(product),
+      customAddonText: deriveCustomAddonText(product, products),
       removalText: formatSimpleLines(product?.removal_options || []),
       menuStructure: toMenuStructureForm(product),
       recipe_lines: createRecipeFormLines(product?.recipe_lines || []),
@@ -314,6 +326,7 @@ export const Products = () => {
       .filter(Boolean)
       .map((item) => ({
         id: item.id,
+        linked_product_id: item.id,
         name: item.name,
         price: Number(item.price || 0),
       }));
@@ -588,9 +601,6 @@ export const Products = () => {
         <div className="cf-page__header">
           <div>
             <h1>Products</h1>
-            <div style={{ color: "var(--cf-text-3)", fontSize: 12, marginTop: 6 }}>
-              Build one dynamic menu here, then control prices and availability by channel and outlet without recreating items.
-            </div>
             <p>
               {filtered.length} products · {categories.length} categories
             </p>
@@ -604,28 +614,18 @@ export const Products = () => {
           </div>
         </div>
 
-        <div className="cf-card cf-card--padded" style={{ marginBottom: 16 }}>
-          <div className="cf-card__title">
-            <span>Recipe Controls</span>
-            <span className="cf-card__meta">Operate recipe-aware products from one place</span>
-          </div>
-          <div className="cf-card__meta">
-            Base recipe lines deduct on every sale. Variation-wise recipe lines deduct only for that selected size or variant. Add-on recipe lines deduct only when the add-on is chosen in billing. Auto recipe cost is pulled from ingredient conversion cost so recipe margins stay current automatically.
-          </div>
-        </div>
-
         <div className="cf-table-wrap">
           <div className="cf-table-toolbar">
             <input
               className="cf-search"
               data-testid="product-search-input"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search product..."
+              placeholder="Search dishes..."
               style={{ width: 220 }}
               value={query}
             />
             <select className="cf-select" onChange={(event) => setCategory(event.target.value)} style={{ width: 180 }} value={category}>
-              <option value="">All Categories</option>
+              <option value="">All categories</option>
               {categories.map((item) => (
                 <option key={item} value={item}>
                   {item}
@@ -637,93 +637,60 @@ export const Products = () => {
           <table className="cf-table">
             <thead>
               <tr>
-                <th>Pic</th>
-                <th>Name</th>
-                <th>Category</th>
-                <th>Base Price</th>
-                <th>Goods Cost</th>
+                <th>Dish</th>
+                <th>Price</th>
+                <th>Cost</th>
                 <th>Stock</th>
-                <th>Last Stock Update</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
               {filtered.map((product) => (
                 <tr key={product.id} data-testid={`product-row-${product.id}`}>
                   <td>
-                    <ProductImageCell product={product} />
-                  </td>
-                  <td style={{ fontWeight: 500 }}>{product.name}</td>
-                  <td>
-                    <span className="cf-badge cf-badge--gray">{product.category || "Other"}</span>
-                    <span className={`cf-badge ${product.dietary_type === "Non Veg" ? "cf-badge--red" : "cf-badge--green"}`} style={{ marginLeft: 6 }}>
-                      {product.dietary_type || "Veg"}
-                    </span>
-                    {product.variation_options?.length ? (
-                      <span className="cf-badge cf-badge--blue" style={{ marginLeft: 6 }}>
-                        {product.variation_options.length} sizes
-                      </span>
-                    ) : null}
-                    {product.addon_options?.length ? (
-                      <span className="cf-badge cf-badge--amber" style={{ marginLeft: 6 }}>
-                        {product.addon_options.length} add-ons
-                      </span>
-                    ) : null}
-                    {product.removal_options?.length ? (
-                      <span className="cf-badge cf-badge--red" style={{ marginLeft: 6 }}>
-                        {product.removal_options.length} skip options
-                      </span>
-                    ) : null}
-                    {product.recipe_lines?.length ? (
-                      <span className="cf-badge cf-badge--green" style={{ marginLeft: 6 }}>
-                        {product.recipe_lines.length} recipe lines
-                      </span>
-                    ) : null}
-                    {MENU_CHANNELS.some((channel) => {
-                      const current = product.channel_settings?.[channel];
-                      return current && (Number(current.price || 0) !== Number(product.base_price ?? product.price ?? 0) || current.active !== (product.base_active ?? product.active ?? true));
-                    }) ? (
-                      <span className="cf-badge cf-badge--blue" style={{ marginLeft: 6 }}>
-                        channel pricing
-                      </span>
-                    ) : null}
-                    {(product.outlet_overrides || []).length ? (
-                      <span className="cf-badge cf-badge--gray" style={{ marginLeft: 6 }}>
-                        {(product.outlet_overrides || []).length} outlet overrides
-                      </span>
-                    ) : null}
+                    <div className="tk-dishcell">
+                      <ProductImageCell product={product} />
+                      <div>
+                        <strong><span className={`tk-diet tk-diet--${String(product.dietary_type || "Veg").toLowerCase().includes("non") ? "nonveg" : String(product.dietary_type || "").toLowerCase().includes("egg") ? "egg" : "veg"}`} role="img" aria-label={product.dietary_type || "Veg"} title={product.dietary_type || "Veg"} /> {product.name}</strong>
+                        <small>{[
+                          product.category || "Other",
+                          product.variation_options?.length ? `${product.variation_options.length} ${product.variation_options.length === 1 ? "size" : "sizes"}` : null,
+                          product.addon_options?.length ? `${product.addon_options.length} ${product.addon_options.length === 1 ? "extra" : "extras"}` : null,
+                          product.recipe_lines?.length ? "recipe" : null,
+                          MENU_CHANNELS.some((channel) => {
+                            const current = product.channel_settings?.[channel];
+                            return current && (Number(current.price || 0) !== Number(product.base_price ?? product.price ?? 0) || current.active !== (product.base_active ?? product.active ?? true));
+                          }) ? "channel prices" : null,
+                          (product.outlet_overrides || []).length ? `${product.outlet_overrides.length} outlet ${product.outlet_overrides.length === 1 ? "price" : "prices"}` : null,
+                        ].filter(Boolean).join(" · ")}</small>
+                      </div>
+                    </div>
                   </td>
                   <td className="cf-table__mono">{formatCurrency(product.price, settings.currency)}</td>
-                  <td className="cf-table__mono">
+                  <td className="cf-table__mono" title={product.auto_recipe_cost ? "Worked out from the recipe" : "Entered by hand"}>
                     {formatCurrency(product.auto_recipe_cost || product.cost_price || 0, settings.currency)}
-                    {product.auto_recipe_cost ? (
-                      <div style={{ color: "var(--cf-text-3)", fontSize: 11 }}>Auto recipe cost</div>
+                    {Number(product.price) > 0 && Number(product.auto_recipe_cost || product.cost_price) > 0 ? (
+                      <small className="tk-margin">{Math.round((1 - Number(product.auto_recipe_cost || product.cost_price) / Number(product.price)) * 100)}% margin</small>
                     ) : null}
                   </td>
-                  <td className="cf-table__mono">{product.stock}</td>
-                  <td style={{ color: "var(--cf-text-2)", fontSize: 12 }}>
-                    {product.stock_updated_at ? new Date(product.stock_updated_at).toLocaleString("en-IN") : "-"}
-                  </td>
+                  <td className="cf-table__mono" title={product.stock_updated_at ? `Updated ${new Date(product.stock_updated_at).toLocaleString("en-IN")}` : undefined}>{product.stock}</td>
                   <td>
                     <span className={`cf-badge ${product.active === false ? "cf-badge--gray" : product.stock <= 0 ? "cf-badge--red" : product.stock <= LOW_STOCK_THRESHOLD ? "cf-badge--amber" : "cf-badge--green"}`}>
-                      {product.active === false ? "Disabled" : product.stock <= 0 ? "Out of Stock" : product.stock <= LOW_STOCK_THRESHOLD ? `Only ${product.stock} left` : "In Stock"}
+                      {product.active === false ? "Off menu" : product.stock <= 0 ? "Out of stock" : product.stock <= LOW_STOCK_THRESHOLD ? `Only ${product.stock} left` : "On sale"}
                     </span>
                   </td>
                   <td>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => toggleProductActive(product)} type="button">
-                      {product.active === false ? "Enable" : "Disable"}
-                    </button>
-                    <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openStockDialog(product)} type="button">
-                      Adjust Stock
-                    </button>
-                    <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openModal(product)} type="button">
-                      Edit
-                    </button>
-                    <button className="cf-btn cf-btn--danger cf-btn--small" onClick={() => deleteProduct(product.id)} type="button">
-                      Delete
-                    </button>
+                    <div className="tk-rowactions">
+                      <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openModal(product)} type="button">Edit</button>
+                      <details className="tk-more">
+                        <summary aria-label={`More actions for ${product.name}`}>•••</summary>
+                        <div className="tk-more__menu">
+                          <button onClick={(event) => { event.currentTarget.closest("details").open = false; openStockDialog(product); }} type="button">Adjust stock</button>
+                          <button onClick={(event) => { event.currentTarget.closest("details").open = false; toggleProductActive(product); }} type="button">{product.active === false ? "Put back on menu" : "Take off menu"}</button>
+                          <button className="is-danger" onClick={(event) => { event.currentTarget.closest("details").open = false; deleteProduct(product.id); }} type="button">Delete</button>
+                        </div>
+                      </details>
                     </div>
                   </td>
                 </tr>
@@ -737,13 +704,21 @@ export const Products = () => {
             <DialogHeader>
               <DialogTitle className="cf-dialog__title">{editingProduct ? "Edit Product" : "Add Product"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={saveProduct}>
+            <form onSubmit={saveProduct} onInvalidCapture={(event) => { const step = event.target.closest?.("[data-step]")?.dataset.step; if (step) setFormStep(step); }}>
               <div className="cf-dialog-scroll">
-                <div className="cf-field">
-                  <label>Product Name</label>
+                <div className="tk-steps" role="tablist" aria-label="Product details">
+                  {PRODUCT_STEPS.map((step, index) => (
+                    <button key={step.key} type="button" role="tab" aria-selected={formStep === step.key} className={formStep === step.key ? "is-active" : ""} onClick={() => setFormStep(step.key)}>
+                      <span>{index + 1}</span>{step.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="tk-steps__hint">{PRODUCT_STEPS.find((step) => step.key === formStep)?.hint}</p>
+                <div className="cf-field" data-step="basics" hidden={formStep !== "basics"}>
+                  <label>Dish name</label>
                   <input className="cf-input" data-testid="product-name-input" required value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} />
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="basics" hidden={formStep !== "basics"}>
                   <label htmlFor="product-photo">Product photo</label>
                   <input id="product-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
                     const file = event.target.files?.[0];
@@ -758,20 +733,20 @@ export const Products = () => {
                   <p className="cf-card__meta">Upload a real product photo. It appears in Products and the customer QR menu after saving.</p>
                   {formData.image_url ? <><ProductPhoto source={formData.image_url} name={formData.name || "Product preview"} /><button type="button" className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => setFormData((current) => ({ ...current, image_url: "" }))}>Remove photo</button></> : null}
                 </div>
-                <div className="cf-field">
+                <div className="cf-field tk-third" data-step="basics" hidden={formStep !== "basics"}>
                   <label>Price</label>
                   <input className="cf-input" data-testid="product-price-input" min="0" required step="0.01" type="number" value={formData.price} onChange={(event) => setFormData({ ...formData, price: event.target.value })} />
                 </div>
-                <div className="cf-field">
+                <div className="cf-field tk-third" data-step="basics" hidden={formStep !== "basics"}>
                   <label>Stock</label>
                   <input className="cf-input" data-testid="product-stock-input" min="0" required type="number" value={formData.stock} onChange={(event) => setFormData({ ...formData, stock: event.target.value })} />
                 </div>
-                <div className="cf-field">
-                  <label>Goods Cost</label>
+                <div className="cf-field tk-third" data-step="basics" hidden={formStep !== "basics"}>
+                  <label>Cost to make</label>
                   <input className="cf-input" min="0" required step="0.01" type="number" value={formData.cost_price} onChange={(event) => setFormData({ ...formData, cost_price: event.target.value })} />
                 </div>
                 {barcodeEnabled || formData.barcode ? (
-                  <div className="cf-field" data-testid="product-barcode-field">
+                  <div className="cf-field" data-step="basics" hidden={formStep !== "basics"} data-testid="product-barcode-field">
                     <label>Barcode</label>
                     <input className="cf-input" aria-label="Barcode" maxLength={32} placeholder="Scan or type the pack's barcode" value={formData.barcode} onChange={(event) => setFormData({ ...formData, barcode: event.target.value })} />
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
@@ -796,7 +771,7 @@ export const Products = () => {
                     <span className="cf-card__meta">{editingProduct ? "Packed goods: scan the maker's code. Your own items: generate an in-store code and print labels." : "Save the product first to generate an in-store code."}</span>
                   </div>
                 ) : null}
-                <div className="cf-field">
+                <div className="cf-field" data-step="basics" hidden={formStep !== "basics"}>
                   <label>Category</label>
                   <div style={{ display: "grid", gap: 8 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -853,7 +828,7 @@ export const Products = () => {
                     ) : null}
                   </div>
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="basics" hidden={formStep !== "basics"}>
                   <label>Food Type</label>
                   <div className="cf-switch-row">
                     <button
@@ -872,8 +847,10 @@ export const Products = () => {
                     </button>
                   </div>
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="qr" hidden={formStep !== "qr"}>
                   <QrProductDetails value={formData.qr_details} onChange={(qr_details) => setFormData({ ...formData, qr_details })} />
+                </div>
+                <div className="cf-field" data-step="options" hidden={formStep !== "options"}>
                   <label>Variations</label>
                   <textarea
                     className="cf-textarea"
@@ -883,7 +860,7 @@ export const Products = () => {
                   />
                 </div>
                 {parsedVariationOptions.length ? (
-                  <div className="cf-field">
+                  <div className="cf-field" data-step="recipe" hidden={formStep !== "recipe"}>
                     <label>Variation-wise Recipe / BOM</label>
                     <div style={{ display: "grid", gap: 10 }}>
                       {parsedVariationOptions.map((option) => {
@@ -949,7 +926,7 @@ export const Products = () => {
                     </div>
                   </div>
                 ) : null}
-                <div className="cf-field">
+                <div className="cf-field" data-step="basics" hidden={formStep !== "basics"}>
                   <label>Availability</label>
                   <div className="cf-switch-row">
                     <button className={`cf-switch-pill ${formData.active ? "is-active" : ""}`} onClick={() => setFormData({ ...formData, active: true })} type="button">
@@ -960,7 +937,7 @@ export const Products = () => {
                     </button>
                   </div>
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="where" hidden={formStep !== "where"}>
                   <label>Channel Menu Pricing</label>
                   <div style={{ display: "grid", gap: 10 }}>
                     {MENU_CHANNELS.map((channel) => {
@@ -1042,7 +1019,7 @@ export const Products = () => {
                     This gives you one product with separate dine-in, takeaway, and delivery menu behavior.
                   </div>
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="where" hidden={formStep !== "where"}>
                   <label>Outlet Overrides</label>
                   {outlets.length ? (
                     <div style={{ display: "grid", gap: 10 }}>
@@ -1104,7 +1081,7 @@ export const Products = () => {
                     <div className="cf-empty-state">Add outlets in Central Kitchen first to control location-wise pricing.</div>
                   )}
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="options" hidden={formStep !== "options"}>
                   <label>Linked Product Add-ons</label>
                   {availableAddonProducts.length ? (
                     <div style={{ display: "grid", gap: 10 }}>
@@ -1153,7 +1130,7 @@ export const Products = () => {
                   )}
                 </div>
                 {derivedAddonOptions.length ? (
-                  <div className="cf-field">
+                  <div className="cf-field" data-step="recipe" hidden={formStep !== "recipe"}>
                     <label>Add-on Ingredient Deduction</label>
                     <div style={{ display: "grid", gap: 10 }}>
                       {derivedAddonOptions.map((option) => {
@@ -1219,7 +1196,7 @@ export const Products = () => {
                     </div>
                   </div>
                 ) : null}
-                <div className="cf-field">
+                <div className="cf-field" data-step="recipe" hidden={formStep !== "recipe"}>
                   <label>Recipe / BOM</label>
                   {inventoryCatalog.length ? (
                     <div style={{ display: "grid", gap: 10 }}>
@@ -1282,7 +1259,7 @@ export const Products = () => {
                     Auto recipe cost: {formatCurrency(computeDraftRecipeCost(formData.recipe_lines, inventoryCatalog), settings.currency)}
                   </div>
                 </div>
-                <div className="cf-field">
+                <div className="cf-field" data-step="options" hidden={formStep !== "options"}>
                   <label>Custom Add-ons</label>
                   <textarea
                     className="cf-textarea"
@@ -1294,13 +1271,15 @@ export const Products = () => {
                     Add one custom add-on per line as `name:price`. These add-ons do not need to exist in products.
                   </div>
                 </div>
+                <div data-step="options" hidden={formStep !== "options"}>
                 <MenuStructureEditor
                   value={formData.menuStructure}
                   onChange={(menuStructure) => setFormData((current) => ({ ...current, menuStructure }))}
                   products={products}
                   currentProductId={editingProduct?.id || null}
                 />
-                <div className="cf-field">
+                </div>
+                <div className="cf-field" data-step="options" hidden={formStep !== "options"}>
                   <label>Skip Common Ingredients</label>
                   <textarea
                     className="cf-textarea"
@@ -1325,6 +1304,11 @@ export const Products = () => {
                 }} type="button">
                   Cancel
                 </button>
+                {formStep !== PRODUCT_STEPS[PRODUCT_STEPS.length - 1].key ? (
+                  <button className="cf-btn cf-btn--secondary" type="button" onClick={() => setFormStep(PRODUCT_STEPS[PRODUCT_STEPS.findIndex((step) => step.key === formStep) + 1].key)}>
+                    Next: {PRODUCT_STEPS[PRODUCT_STEPS.findIndex((step) => step.key === formStep) + 1].label}
+                  </button>
+                ) : null}
                 <button className="cf-btn cf-btn--primary" data-testid="save-product-button" type="submit">
                   {editingProduct ? "Save Changes" : "Add Product"}
                 </button>

@@ -50,7 +50,24 @@ const DEFAULT_TABLE_SETTINGS = {
   },
 };
 
+const SECTIONS = [
+  { key: "business", label: "Business", hint: "Name, GST, address" },
+  { key: "billing", label: "Billing & receipts", hint: "Tax, receipt text, payment types" },
+  { key: "tables", label: "Tables & QR ordering", hint: "Service style, reservations, QR rules" },
+  { key: "payments", label: "Payments & printers", hint: "Online payments, receipt printers", roles: ["Owner", "Manager"] },
+  { key: "account", label: "Your account", hint: "Name and password" },
+  { key: "system", label: "System & backups", hint: "Version, backups, data export" },
+];
+
 export const Settings = () => {
+  const [section, setSection] = useState(() => {
+    const fromHash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+    return SECTIONS.some((entry) => entry.key === fromHash) ? fromHash : "business";
+  });
+  const openSection = (key) => {
+    setSection(key);
+    try { window.history.replaceState(null, "", `#${key}`); } catch { /* ignore */ }
+  };
   const { settings, updateSettings, profileLoaded, profileError, refreshProfile } = useUi();
   const [legacySettings] = useState(getLegacyUiSettings);
   const { user, applyProfile } = useAuth();
@@ -251,14 +268,15 @@ export const Settings = () => {
           <button className="cf-btn cf-btn--secondary" onClick={() => setForm({ ...settings, ...legacySettings })}>Review browser preferences for this business</button>
         </div> : null}
         {dirty.current ? <button className="cf-btn cf-btn--secondary" onClick={() => { dirty.current = false; setFormState(settings); setTableSettings(tableBaseline.current); editVersion.current = settings.updated_at; refreshProfile(); }}>Discard draft and reload saved settings</button> : null}
-        <div className="cf-page__header">
+        <div className="cf-page__header tk-settings__header">
           <div>
             <h1>Settings</h1>
-            <p>Shop configuration &amp; preferences</p>
+            <p>{SECTIONS.find((entry) => entry.key === section)?.hint}</p>
           </div>
           <div className="cf-page__header-actions">
+            {dirty.current || (tableSettingsLoaded && JSON.stringify(tableSettings) !== JSON.stringify(tableBaseline.current)) ? <span className="tk-unsaved" role="status">Unsaved changes</span> : null}
             <button className="cf-btn cf-btn--secondary" disabled={saving} onClick={restoreDefaults}>
-              Reset
+              Restore defaults
             </button>
             <button className="cf-btn cf-btn--primary" disabled={saving || !tableSettingsLoaded || !profileLoaded} onClick={save}>
               {saving ? "Saving..." : "Save Changes"}
@@ -266,15 +284,25 @@ export const Settings = () => {
           </div>
         </div>
 
-        <div className="cf-settings-grid">
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">Shop Information</div>
+        <div className="tk-settings">
+        <nav className="tk-settings__nav" aria-label="Settings sections">
+          {SECTIONS.filter((entry) => !entry.roles || entry.roles.includes(user?.role)).map((entry) => (
+            <button key={entry.key} type="button" aria-current={section === entry.key ? "page" : undefined}
+              className={section === entry.key ? "is-active" : ""} onClick={() => openSection(entry.key)}>
+              <strong>{entry.label}</strong><small>{entry.hint}</small>
+            </button>
+          ))}
+        </nav>
+        <div className="cf-settings-grid tk-settings__body">
+          <div className="cf-settings-card" hidden={section !== "business"}>
+            <div className="cf-settings-card__title">Business details</div>
+            <p className="tk-settings__lead">Printed on every bill and used on your QR menu.</p>
             <div className="cf-field">
-              <label>Shop Name</label>
+              <label>Business name</label>
               <input className="cf-input" value={form.shopName} onChange={(event) => setForm({ ...form, shopName: event.target.value })} />
             </div>
             <div className="cf-field">
-              <label>GST Number</label>
+              <label>GSTIN</label>
               <input className="cf-input" value={form.gst} onChange={(event) => setForm({ ...form, gst: event.target.value })} />
             </div>
             <div className="cf-field">
@@ -287,18 +315,18 @@ export const Settings = () => {
             </div>
           </div>
 
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">Billing Preferences</div>
+          <div className="cf-settings-card" hidden={section !== "billing"}>
+            <div className="cf-settings-card__title">Billing & receipts</div>
             <div className="cf-field">
-              <label>Default Tax %</label>
+              <label>Default GST %</label>
               <input className="cf-input" min="0" max="100" type="number" value={form.taxRate} onChange={(event) => setForm({ ...form, taxRate: event.target.value })} />
             </div>
             <div className="cf-field">
-              <label>Bill Footer Text</label>
+              <label>Thank-you line on the bill</label>
               <textarea className="cf-textarea" value={form.footer} onChange={(event) => setForm({ ...form, footer: event.target.value })} />
             </div>
             <div className="cf-field">
-              <label>Printable Offer Title</label>
+              <label>Offer title on the bill</label>
               <input
                 className="cf-input"
                 placeholder="Weekend Offer"
@@ -307,7 +335,7 @@ export const Settings = () => {
               />
             </div>
             <div className="cf-field">
-              <label>Printable Offer Message</label>
+              <label>Offer message on the bill</label>
               <textarea
                 className="cf-textarea"
                 placeholder="Show this bill next visit and get 10% off on dine-in orders."
@@ -316,7 +344,7 @@ export const Settings = () => {
               />
             </div>
             <div className="cf-field">
-              <label>Currency Symbol</label>
+              <label>Currency symbol</label>
               <input className="cf-input" maxLength="3" value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value || "\u20B9" })} />
             </div>
             <div className="cf-field">
@@ -327,7 +355,7 @@ export const Settings = () => {
               <span className="cf-card__meta">Reports, the dashboard and bill dates count days and hours in this time zone.</span>
             </div>
             <div className="cf-field">
-              <label>Payment Methods</label>
+              <label>Payment types you accept</label>
               <div className="cf-checkbox-row">
                 <label>
                   <input checked={paymentFlags.Cash} onChange={(event) => setPaymentEnabled("Cash", event.target.checked)} type="checkbox" />
@@ -345,10 +373,10 @@ export const Settings = () => {
             </div>
           </div>
 
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">Your Account</div>
+          <div className="cf-settings-card" hidden={section !== "account"}>
+            <div className="cf-settings-card__title">Your account</div>
             <div className="cf-field">
-              <label>Full Name</label>
+              <label>Your name</label>
               <input className="cf-input" maxLength={120} value={accountName} onChange={(event) => { accountDirty.current = true; setAccountName(event.target.value); }} />
             </div>
             <div className="cf-field">
@@ -358,26 +386,28 @@ export const Settings = () => {
             </div>
             <button className="cf-btn cf-btn--secondary" style={{ marginBottom: 20 }} type="button" disabled={savingAccount || !accountDirty.current} onClick={saveAccountName}>{savingAccount ? 'Saving account...' : 'Save account name'}</button>
             <div className="cf-field">
-              <label htmlFor="pw-current">Current Password</label>
+              <label htmlFor="pw-current">Current password</label>
               <input id="pw-current" className="cf-input" type="password" autoComplete="current-password" value={passwordForm.current} onChange={(event) => setPasswordForm({ ...passwordForm, current: event.target.value })} />
             </div>
             <div className="cf-field">
-              <label htmlFor="pw-next">New Password</label>
+              <label htmlFor="pw-next">New password</label>
               <input id="pw-next" className="cf-input" type="password" autoComplete="new-password" value={passwordForm.next} onChange={(event) => setPasswordForm({ ...passwordForm, next: event.target.value })} />
             </div>
             <div className="cf-field">
-              <label htmlFor="pw-confirm">Confirm New Password</label>
+              <label htmlFor="pw-confirm">Confirm New password</label>
               <input id="pw-confirm" className="cf-input" type="password" autoComplete="new-password" value={passwordForm.confirm} onChange={(event) => setPasswordForm({ ...passwordForm, confirm: event.target.value })} />
             </div>
             <button className="cf-btn cf-btn--primary" type="button" disabled={changingPassword || !passwordForm.current || !passwordForm.next} onClick={changePassword}>
-              {changingPassword ? "Changing..." : "Change Password"}
+              {changingPassword ? "Changing..." : "Change password"}
             </button>
           </div>
 
-          {["Owner", "Manager"].includes(user?.role) ? <PaymentGatewaySettings apiUrl={API_URL} isOwner={user?.role === "Owner"} /> : null}
-          {["Owner", "Manager"].includes(user?.role) ? <PrinterHelpers /> : null}
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">System Info</div>
+          {["Owner", "Manager"].includes(user?.role) ? <div className="tk-settings__group" hidden={section !== "payments"}>
+            <PaymentGatewaySettings apiUrl={API_URL} isOwner={user?.role === "Owner"} />
+            <PrinterHelpers />
+          </div> : null}
+          <div className="cf-settings-card" hidden={section !== "system"}>
+            <div className="cf-settings-card__title">System & backups</div>
             <table className="cf-table">
               <tbody>
                 <tr>
@@ -385,7 +415,7 @@ export const Settings = () => {
                   <td className="cf-table__mono">v1.0.0</td>
                 </tr>
                 <tr>
-                  <td style={{ color: "var(--cf-text-2)" }}>Configured Tax</td>
+                  <td style={{ color: "var(--cf-text-2)" }}>Default GST</td>
                   <td className="cf-table__mono">{settings.taxRate}%</td>
                 </tr>
                 <tr>
@@ -398,14 +428,14 @@ export const Settings = () => {
             {user?.role === "Owner" ? <DownloadBusinessData /> : null}
           </div>
 
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">Table Management</div>
+          <div className="cf-settings-card" hidden={section !== "tables"}>
+            <div className="cf-settings-card__title">How you serve</div>
             {!tableSettingsLoaded ? (
               <div className="cf-card__meta">Loading table settings...</div>
             ) : (
               <>
                 <div className="cf-field">
-                  <label>Business Niche</label>
+                  <label>Type of business</label>
                   <select
                     className="cf-select"
                     value={tableSettings.nichePreset}
@@ -419,7 +449,7 @@ export const Settings = () => {
                   </select>
                 </div>
                 <div className="cf-field">
-                  <label>Service Mode</label>
+                  <label>Service style</label>
                   <select
                     className="cf-select"
                     value={tableSettings.serviceMode}
@@ -431,7 +461,7 @@ export const Settings = () => {
                   </select>
                 </div>
                 <div className="cf-field">
-                  <label>Table Features</label>
+                  <label>Table features</label>
                   <div className="cf-checkbox-row">
                     <label>
                       <input checked={Boolean(tableSettings.capabilities.reservationsEnabled)} onChange={(event) => setTableCapability("reservationsEnabled", event.target.checked)} type="checkbox" />
@@ -475,14 +505,14 @@ export const Settings = () => {
             )}
           </div>
 
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">Reservation Board Preferences</div>
+          <div className="cf-settings-card" hidden={section !== "tables"}>
+            <div className="cf-settings-card__title">Reservations</div>
             {!tableSettingsLoaded ? (
               <div className="cf-card__meta">Loading table settings...</div>
             ) : (
               <>
                 <div className="cf-field">
-                  <label>Board Layout</label>
+                  <label>Reservation board layout</label>
                   <select
                     className="cf-select"
                     value={tableSettings.uiPreferences.boardLayout}
@@ -493,19 +523,19 @@ export const Settings = () => {
                   </select>
                 </div>
                 <div className="cf-field">
-                  <label>Reservation Rules</label>
+                  <label>Reservation rules</label>
                   <div className="cf-checkbox-row">
                     <label>
                       <input checked={Boolean(tableSettings.reservationRules.autoReleaseOnUndo)} onChange={(event) => setReservationRule("autoReleaseOnUndo", event.target.checked)} type="checkbox" />
-                      Auto Release On Undo
+                      Free the table when a reservation is undone
                     </label>
                     <label>
                       <input checked={Boolean(tableSettings.reservationRules.allowWalkInReservation)} onChange={(event) => setReservationRule("allowWalkInReservation", event.target.checked)} type="checkbox" />
-                      Allow Walk-In Reservation
+                      Allow walk-in reservations
                     </label>
                     <label>
                       <input checked={Boolean(tableSettings.uiPreferences.highlightReserved)} onChange={(event) => setUiPreference("highlightReserved", event.target.checked)} type="checkbox" />
-                      Highlight Reserved Tables
+                      Highlight reserved tables
                     </label>
                   </div>
                 </div>
@@ -513,14 +543,14 @@ export const Settings = () => {
             )}
           </div>
 
-          <div className="cf-settings-card">
-            <div className="cf-settings-card__title">QR Ordering Rules</div>
+          <div className="cf-settings-card" hidden={section !== "tables"}>
+            <div className="cf-settings-card__title">QR ordering rules</div>
             {!tableSettingsLoaded ? (
               <div className="cf-card__meta">Loading table settings...</div>
             ) : (
               <>
                 <div className="cf-field">
-                  <label>Order Controls</label>
+                  <label>Order controls</label>
                   <div className="cf-checkbox-row">
                     <label>
                       <input
@@ -528,7 +558,7 @@ export const Settings = () => {
                         onChange={(event) => setQrOrderingRule("orderingPaused", event.target.checked)}
                         type="checkbox"
                       />
-                      Pause QR Ordering
+                      Pause QR ordering
                     </label>
                     <label>
                       <input
@@ -536,12 +566,12 @@ export const Settings = () => {
                         onChange={(event) => setQrOrderingRule("requireCustomerPhone", event.target.checked)}
                         type="checkbox"
                       />
-                      Require Phone
+                      Ask guests for a phone number
                     </label>
                   </div>
                 </div>
                 <div className="cf-field">
-                  <label>Minimum Order Value</label>
+                  <label>Minimum order value</label>
                   <input
                     className="cf-input"
                     min="0"
@@ -551,7 +581,7 @@ export const Settings = () => {
                   />
                 </div>
                 <div className="cf-field">
-                  <label>Estimated Prep Minutes</label>
+                  <label>Usual prep time (minutes)</label>
                   <input
                     className="cf-input"
                     min="0"
@@ -563,6 +593,7 @@ export const Settings = () => {
               </>
             )}
           </div>
+        </div>
         </div>
       </div>
     </Layout>
