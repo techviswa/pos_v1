@@ -92,6 +92,7 @@ const getInventorySection = (itemName) => INVENTORY_SECTION_MAP[itemName] || "Ot
 
 export const Inventory = () => {
   const navigate = useNavigate();
+  const [tab, setTab] = useState("stock");
   const { outlets: countOutlets } = useActiveOutlet();
   const [loading, setLoading] = useState(true);
   const [inventory, setInventory] = useState([]);
@@ -360,37 +361,49 @@ export const Inventory = () => {
         <div className="cf-page__header">
           <div>
             <h1>Inventory</h1>
-            <p>Track item-wise inventory, consumption rate, expiry, wastage, and pilferage</p>
+            <p>Ingredients, how fast they are used, and what is about to run out or expire</p>
           </div>
           <div className="cf-page__header-actions">
             <StockCount apiUrl={API_URL} inventory={inventory} outlets={countOutlets || []} onDone={fetchInventory} />
             <button className="cf-btn cf-btn--primary" onClick={openAddDialog}>
-              + Add Inventory Item
+              + Add ingredient
             </button>
           </div>
         </div>
 
-        <InventoryAccounting apiUrl={API_URL} onChanged={fetchInventory} inventory={inventory} />
-        <BatchList apiUrl={API_URL} inventory={inventory} refreshKey={inventory} />
-        <IngredientAllergens apiUrl={API_URL} />
+        <div className="tk-tabs" role="tablist" aria-label="Inventory views">
+          {[
+            ["stock", "Stock", inventory.length],
+            ["alerts", "Alerts", (summary?.atRisk.length || 0) + (summary?.expiryAlerts.length || 0)],
+            ["batches", "Batches & expiry", null],
+            ["value", "Value & returns", null],
+            ["allergens", "Allergens", null],
+          ].map(([key, label, count]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-active" : ""} onClick={() => setTab(key)}>
+              {label}{count ? <span className={key === "alerts" ? "is-warn" : ""}>{count}</span> : null}
+            </button>
+          ))}
+        </div>
+
+        <div hidden={tab !== "stock"}>
         <div className="cf-metrics">
           <button className="cf-metric cf-metric--button" onClick={() => navigateToSummary("items")} type="button">
-            <div className="cf-metric__label">Inventory Items</div>
+            <div className="cf-metric__label">Ingredients</div>
             <div className="cf-metric__value">{summary?.totalItems || 0}</div>
-            <div className="cf-metric__sub">Tracked ingredient records</div>
+            <div className="cf-metric__sub">Tracked in your recipes</div>
           </button>
           <button className="cf-metric cf-metric--button" onClick={() => navigateToSummary("at-risk")} type="button">
-            <div className="cf-metric__label">At Risk</div>
+            <div className="cf-metric__label">Running low</div>
             <div className="cf-metric__value">{summary?.atRisk.length || 0}</div>
             <div className="cf-metric__sub is-warn">Likely to run out within 7 days</div>
           </button>
           <button className="cf-metric cf-metric--button" onClick={() => navigateToSummary("expiry")} type="button">
-            <div className="cf-metric__label">Expiry Alerts</div>
+            <div className="cf-metric__label">Expiring soon</div>
             <div className="cf-metric__value">{summary?.expiryAlerts.length || 0}</div>
             <div className="cf-metric__sub">Items expiring within 14 days</div>
           </button>
           <button className="cf-metric cf-metric--button" onClick={() => navigateToSummary("losses")} type="button">
-            <div className="cf-metric__label">Losses (30d)</div>
+            <div className="cf-metric__label">Lost in 30 days</div>
             <div className="cf-metric__value">{summary ? `${summary.totalWastage + summary.totalPilferage}` : 0}</div>
             <div className="cf-metric__sub">
               Wastage {summary?.totalWastage || 0} · Pilferage {summary?.totalPilferage || 0}
@@ -398,9 +411,95 @@ export const Inventory = () => {
           </button>
         </div>
 
+        <div className="cf-table-wrap">
+          <div className="cf-table-toolbar">
+            <input
+              className="cf-search"
+              placeholder="Search ingredient, supplier, storage..."
+              style={{ width: 280 }}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select className="cf-select" style={{ width: 220 }} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+              <option value="">All categories</option>
+              {availableSections.map((section) => (
+                <option key={section} value={section}>
+                  {section}
+                </option>
+              ))}
+            </select>
+          </div>
+          <table className="cf-table">
+            <thead>
+              <tr>
+                <th>Ingredient</th>
+                <th>In stock</th>
+                <th>Reorder at</th>
+                <th>Used per day</th>
+                <th>Days left</th>
+                <th>Expiry</th>
+                <th>Lost (30 days)</th>
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
+            {groupedInventory.map((group) => (
+              <tbody key={group.section}>
+                <tr className="tk-group-row"><th colSpan="8">{group.section} <span>{group.items.length}</span></th></tr>
+                {group.items.map((item) => {
+                  const low = Number(item.current_stock) <= Number(item.reorder_level || 0);
+                  return (
+                  <tr key={item.id}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{item.name}</div>
+                      <div style={{ color: "var(--cf-text-3)", fontSize: 12 }}>
+                        {[item.vendor, item.storage_location].filter(Boolean).join(" · ") || "No supplier or storage set"}
+                      </div>
+                    </td>
+                    <td className="cf-table__mono">
+                      <span className={low ? "tk-stock-low" : ""}>{formatQuantity(item.current_stock, item.unit)}</span>
+                    </td>
+                    <td className="cf-table__mono">{item.reorder_level} {item.unit}</td>
+                    <td className="cf-table__mono">{item.usage_history_available === false ? "Not enough history" : formatQuantity(item.avg_daily_consumption, item.unit)}</td>
+                    <td className="cf-table__mono">{item.days_remaining == null ? "—" : formatQuantity(item.days_remaining)}</td>
+                    <td className="cf-table__mono">{item.expiry_date ? item.expiry_date.slice(0, 10) : "—"}</td>
+                    <td className="cf-table__mono" title={`Wastage ${item.wastage_last_30_days || 0} · Pilferage ${item.pilferage_last_30_days || 0}`}>
+                      {Number(item.wastage_last_30_days || 0) + Number(item.pilferage_last_30_days || 0) || "—"}
+                    </td>
+                    <td>
+                      <div className="tk-rowactions">
+                        <button className="cf-btn cf-btn--secondary cf-btn--small" type="button" onClick={() => openMovement(item)}>Log movement</button>
+                        <details className="tk-more">
+                          <summary aria-label={`More actions for ${item.name}`}>•••</summary>
+                          <div className="tk-more__menu">
+                            <button type="button" onClick={(event) => { event.currentTarget.closest("details").open = false; openEditDialog(item); }}>Edit details</button>
+                            <button type="button" onClick={(event) => { event.currentTarget.closest("details").open = false; openLedger(item); }}>Stock history</button>
+                            <button type="button" className="is-danger" onClick={(event) => { event.currentTarget.closest("details").open = false; deleteInventoryItem(item); }}>Delete</button>
+                          </div>
+                        </details>
+                      </div>
+                    </td>
+                  </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+            {!groupedInventory.length ? (
+              <tbody>
+                <tr>
+                  <td colSpan="8" style={{ color: "var(--cf-text-3)" }}>
+                    {inventory.length ? "No ingredients match this search or category." : "No ingredients yet. Add the ones your recipes use, then stock goes down by itself as you sell."}
+                  </td>
+                </tr>
+              </tbody>
+            ) : null}
+          </table>
+        </div>
+        </div>
+
+        <div hidden={tab !== "alerts"}>
         <div className="cf-grid-2" style={{ marginBottom: 24 }}>
           <div className="cf-table-wrap">
-            <div className="cf-section-title">Run-Out Watchlist</div>
+            <div className="cf-section-title">Running low</div>
             <table className="cf-table">
               <thead>
                 <tr>
@@ -429,7 +528,7 @@ export const Inventory = () => {
           </div>
 
           <div className="cf-table-wrap">
-            <div className="cf-section-title">Expiry / Loss Control</div>
+            <div className="cf-section-title">Expiry and losses</div>
             <table className="cf-table">
               <thead>
                 <tr>
@@ -460,114 +559,15 @@ export const Inventory = () => {
           </div>
         </div>
 
-        <div className="cf-table-wrap">
-          <div className="cf-table-toolbar">
-            <input
-              className="cf-search"
-              placeholder="Search ingredient, vendor, location..."
-              style={{ width: 280 }}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <select className="cf-select" style={{ width: 220 }} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-              <option value="">All Categories</option>
-              {availableSections.map((section) => (
-                <option key={section} value={section}>
-                  {section}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div style={{ display: "grid", gap: 16, marginBottom: 20 }}>
-            {groupedInventory.map((group) => (
-              <div className="cf-card cf-card--padded" key={group.section}>
-                <div className="cf-section-title">{group.section}</div>
-                <div style={{ display: "grid", gap: 8 }}>
-                  {group.items.map((item) => (
-                    <div
-                      key={`${group.section}-${item.id}`}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: 12,
-                        padding: "10px 12px",
-                        border: "1px solid var(--cf-border)",
-                        borderRadius: 12,
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{item.name}</div>
-                        <div style={{ color: "var(--cf-text-3)", fontSize: 11 }}>
-                          Reorder at {item.reorder_level} {item.unit}
-                        </div>
-                      </div>
-                      <div className="cf-table__mono" style={{ alignSelf: "center" }}>
-                        {formatQuantity(item.current_stock, item.unit)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-            {!groupedInventory.length ? (
-              <div className="cf-empty-state">No inventory items found for this search or category.</div>
-            ) : null}
-          </div>
-          <table className="cf-table">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Stock</th>
-                <th>Reorder</th>
-                <th>Consumption / Day</th>
-                <th>Days Left</th>
-                <th>Expiry</th>
-                <th>Wastage</th>
-                <th>Pilferage</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredInventory.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{item.name}</div>
-                    <div style={{ color: "var(--cf-text-3)", fontSize: 11 }}>
-                      {item.vendor || "No vendor"} · {item.storage_location || "No location"}
-                    </div>
-                  </td>
-                  <td className="cf-table__mono">{formatQuantity(item.current_stock, item.unit)}</td>
-                  <td className="cf-table__mono">{item.reorder_level} {item.unit}</td>
-                  <td className="cf-table__mono">{item.usage_history_available === false ? "No usage history" : formatQuantity(item.avg_daily_consumption, item.unit)}</td>
-                  <td className="cf-table__mono">{item.days_remaining == null ? "No estimate" : formatQuantity(item.days_remaining)}</td>
-                  <td className="cf-table__mono">{item.expiry_date ? item.expiry_date.slice(0, 10) : "-"}</td>
-                  <td className="cf-table__mono">{item.wastage_last_30_days || 0}</td>
-                  <td className="cf-table__mono">{item.pilferage_last_30_days || 0}</td>
-                  <td><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openEditDialog(item)}>
-                      Edit
-                    </button>
-                    <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openMovement(item)}>
-                      Log Movement
-                    </button>
-                    <button className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => openLedger(item)}>
-                      Ledger
-                    </button>
-                    <button className="cf-btn cf-btn--danger cf-btn--small" onClick={() => deleteInventoryItem(item)}>
-                      Delete
-                    </button>
-                  </div></td>
-                </tr>
-              ))}
-              {!filteredInventory.length ? (
-                <tr>
-                  <td colSpan="9" style={{ color: "var(--cf-text-3)" }}>
-                    No inventory items found.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+        </div>
+        <div hidden={tab !== "batches"}>
+          <BatchList apiUrl={API_URL} inventory={inventory} refreshKey={inventory} />
+        </div>
+        <div hidden={tab !== "value"}>
+          <InventoryAccounting apiUrl={API_URL} onChanged={fetchInventory} inventory={inventory} />
+        </div>
+        <div hidden={tab !== "allergens"}>
+          <IngredientAllergens apiUrl={API_URL} />
         </div>
 
         <Dialog

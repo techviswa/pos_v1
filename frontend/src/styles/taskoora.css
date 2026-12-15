@@ -863,3 +863,26 @@ button.cf-badge { border: 0; cursor: pointer; font-family: inherit; }
 .cf-dialog-scroll:has(> .tk-steps) > .tk-third { flex: 1 1 calc(33.333% - 8px); }
 .cf-dialog-scroll .cf-input, .cf-dialog-scroll .cf-select, .cf-dialog-scroll .cf-textarea { max-width: 100%; box-sizing: border-box; }
 @media (max-width: 600px) { .cf-dialog-scroll:has(> .tk-steps) > .tk-third { flex-basis: 100%; } }
+
+/* ---------- Page tabs (Inventory) ---------- */
+.tk-tabs { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--cf-border); overflow-x: auto; scrollbar-width: none; }
+.tk-tabs::-webkit-scrollbar { display: none; }
+.tk-tabs button { display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--cf-text-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tk-tabs button:hover { color: var(--cf-text); }
+.tk-tabs button.is-active { border-bottom-color: var(--cf-blue); color: var(--cf-text); }
+.tk-tabs button span { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #f2f4f7; color: var(--cf-text-2); font-size: 12px; text-align: center; }
+.tk-tabs button span.is-warn { background: #fef3f2; color: #b42318; }
+.tk-group-row th { padding: 10px 16px !important; background: #fafafa; color: var(--cf-text-2); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; }
+.tk-group-row th span { margin-left: 6px; color: var(--cf-text-3); font-weight: 600; }
+.tk-stock-low { color: #b42318; font-weight: 700; }
+div[hidden] { display: none !important; }
+
+/* Any plain <button> without a class inside a page gets the standard secondary look (low specificity). */
+:where(.cf-page) :where(button:not([class])) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--cf-border); border-radius: 8px;
+  background: #fff; color: var(--cf-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+:where(.cf-page) :where(button:not([class])):hover { border-color: #98a2b3; }
+:where(.cf-page) :where(button:not([class])):disabled { color: var(--cf-text-3); cursor: not-allowed; }
+.cf-grid-2 { align-items: start; }
