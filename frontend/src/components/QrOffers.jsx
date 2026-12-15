@@ -14,7 +14,7 @@ export const currentQrOffers = (items) => {
 export function QrOffers({ items, offersOnly, onToggle }) {
   const offers = currentQrOffers(items);
   if (!offers.length && !offersOnly) return null;
-  return <section className="cf-qr-success" aria-label="Current menu offers">
+  return <section className="tk-guest-offers" aria-label="Current menu offers">
     <strong>Offers available now</strong>
     {offers.length ? offers.map((offer) => <span key={offer.id}>{offer.name}: save up to {formatCurrency(offer.saving)} on {offer.items} {offer.items === 1 ? "item" : "items"}.</span>) : <span>No active offers right now. Explore the full menu.</span>}
     <small>Shown prices include the offer on the base item. Sizes and extras cost separately. Offers are rechecked when you order.</small>

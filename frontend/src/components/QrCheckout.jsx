@@ -74,7 +74,7 @@ export function QrCheckout({ trackingToken }) {
   const bill = data?.bill, pending = data?.active_payment;
   const closed = ["void", "refunded"].includes(bill?.status);
   const url = pending?.url?.startsWith("https://") ? pending.url : null;
-  return <section className="cf-qr-cart" aria-label="Bill, split payments and loyalty" style={{ marginTop: 20 }}>
+  return <section className="cf-qr-cart tk-guest-panel" aria-label="Bill, split payments and loyalty">
     <h2>Your bill & payment</h2>
     {error ? <div role="alert">{error} <button type="button" onClick={load}>Retry</button></div> : null}
     {!data ? <p>Loading bill...</p> : !bill ? <>

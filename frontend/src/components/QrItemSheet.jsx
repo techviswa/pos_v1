@@ -13,7 +13,7 @@ export function QrItemSheet({ item, selection, price, problem, remaining, onSele
     <Dialog.Content className="cf-qr-item-sheet">
       <Dialog.Close className="cf-qr-item-sheet__close" aria-label="Close item details">×</Dialog.Close>
       <header className="cf-qr-item-sheet__header">
-        <ProductPhoto source={item.image_url} name={item.name} size={88} />
+        <ProductPhoto source={item.image_url} name={item.name} size={88} placeholder={false} />
         <div><Dialog.Title>{item.name}</Dialog.Title><Dialog.Description>{item.description || "Choose your preferences before adding to your order."}</Dialog.Description></div>
       </header>
       <div className="cf-qr-item-sheet__body">

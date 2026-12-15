@@ -38,7 +38,7 @@ export function QrGuestFeedback({ trackingToken }) {
     } catch (failure) { setError(failure.response?.data?.error?.message || "Could not send feedback. Your text is still here; please retry."); }
     finally { setBusy(false); }
   };
-  return <section className="cf-qr-cart" aria-label="Guest feedback" style={{ marginTop: 20 }}>
+  return <section className="cf-qr-cart tk-guest-panel" aria-label="Guest feedback">
     <h2>How was your visit?</h2>
     {error ? <p role="alert">{error} <button type="button" onClick={() => setReload((value) => value + 1)}>Retry</button></p> : null}
     {!form ? <p>Loading feedback...</p> : form.already_submitted ? <p role="status">Thank you. Your feedback has been received by the restaurant.</p> : !form.eligible ? <p>{form.message}</p> : <form onSubmit={submit}>

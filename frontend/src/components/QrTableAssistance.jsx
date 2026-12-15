@@ -43,21 +43,21 @@ export const QrTableAssistance = ({ token, sessionKey }) => {
   };
   if (!sessionKey) return null;
   const openWaiter = requests.some((row) => row.kind === "waiter" && row.status !== "resolved");
-  return <section className="cf-card cf-card--padded" aria-label="Table assistance" style={{ margin: "16px 0" }}>
-    <h2 style={{ marginTop: 0 }}>Need a hand?</h2><p>Send a request to the team for this table.</p>
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      <button type="button" className="cf-btn cf-btn--primary" style={{ minHeight: 44 }} disabled={busy || openWaiter} onClick={() => send("waiter")}>{openWaiter ? "Waiter requested" : "Call waiter"}</button>
-      <button type="button" className="cf-btn cf-btn--secondary" style={{ minHeight: 44 }} disabled={busy} onClick={() => setForm(form === "assistance" ? null : "assistance")}>Table assistance</button>
-      <button type="button" className="cf-btn cf-btn--secondary" style={{ minHeight: 44 }} disabled={busy} onClick={() => setForm(form === "bill" ? null : "bill")}>Request bill</button>
+  return <section className="tk-guest-help" aria-label="Table assistance">
+    <p className="tk-guest-help__title">Need a hand?</p>
+    <div className="tk-guest-help__actions">
+      <button type="button" className="cf-btn cf-btn--primary" disabled={busy || openWaiter} onClick={() => send("waiter")}>{openWaiter ? "Waiter requested" : "Call waiter"}</button>
+      <button type="button" className={`cf-btn cf-btn--secondary${form === "assistance" ? " is-open" : ""}`} disabled={busy} onClick={() => setForm(form === "assistance" ? null : "assistance")}>Table assistance</button>
+      <button type="button" className={`cf-btn cf-btn--secondary${form === "bill" ? " is-open" : ""}`} disabled={busy} onClick={() => setForm(form === "bill" ? null : "bill")}>Request bill</button>
     </div>
-    {form && <form onSubmit={(event) => { event.preventDefault(); send(form === "bill" ? "bill" : kind); }} style={{ display: "grid", gap: 10, marginTop: 12 }}>
+    {form && <form className="tk-guest-help__form" onSubmit={(event) => { event.preventDefault(); send(form === "bill" ? "bill" : kind); }}>
       {form === "bill" ? <label>How would you like to pay?<select className="cf-input" value={payment} onChange={(event) => setPayment(event.target.value)}><option value="undecided">Decide later</option><option value="cash">Cash</option><option value="card">Card</option><option value="upi">UPI</option></select></label>
         : <label>What do you need?<select className="cf-input" value={kind} onChange={(event) => setKind(event.target.value)}>{Object.entries(OPTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
       <label>Note {form !== "bill" && kind === "other" ? "(required)" : "(optional)"}<textarea className="cf-input" maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} required={form !== "bill" && kind === "other"} placeholder="For example: two glasses of water" /></label>
       {form === "bill" && <small>This asks the team to bring your bill. It does not charge you.</small>}
-      <div style={{ display: "flex", gap: 8 }}><button className="cf-btn cf-btn--primary" disabled={busy} type="submit">{busy ? "Sending…" : "Send request"}</button><button className="cf-btn cf-btn--secondary" type="button" disabled={busy} onClick={() => setForm(null)}>Cancel</button></div>
+      <div className="tk-guest-help__row"><button className="cf-btn cf-btn--primary" disabled={busy} type="submit">{busy ? "Sending…" : "Send request"}</button><button className="cf-btn cf-btn--secondary" type="button" disabled={busy} onClick={() => setForm(null)}>Cancel</button></div>
     </form>}
-    {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="cf-qr-error">{error}</p>}
-    <div aria-live="polite">{requests.slice(0, 8).map((row) => <div key={row.id} style={{ padding: "10px 0", borderBottom: "1px solid #e2e8f0" }}><strong>{row.label}</strong><div>{STATUS[row.status] || row.status}</div></div>)}</div>
+    {notice && <p className="tk-guest-help__notice" role="status">{notice}</p>}{error && <p role="alert" className="cf-qr-error">{error}</p>}
+    <div className="tk-guest-help__list" aria-live="polite">{requests.slice(0, 8).map((row) => <div className={`tk-guest-help__req is-${row.status}`} key={row.id}><strong>{row.label}</strong><span>{STATUS[row.status] || row.status}</span></div>)}</div>
   </section>;
 };

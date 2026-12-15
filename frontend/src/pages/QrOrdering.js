@@ -11,6 +11,7 @@ import { QrItemSheet } from "../components/QrItemSheet";
 import { QrCheckout } from "../components/QrCheckout";
 import { QrOffers } from "../components/QrOffers";
 import { QrGuestFeedback } from "../components/QrGuestFeedback";
+import "../styles/guest.css";
 import { visitKey, visitOrders, rememberOrder, returnMenuToken, pendingRequest, clearPendingRequest } from "../lib/qrVisit";
 
 const API_URL = resolveQrApiBaseUrl(process.env.REACT_APP_BACKEND_URL);
@@ -73,8 +74,25 @@ const getItemTone = (dietaryType = "") => {
   return "neutral";
 };
 
+const TRACK_TITLES = { pending: "Order sent", accepted: "Order accepted", preparing: "Being prepared", ready: "Ready to serve", completed: "Served", served: "Served", rejected: "Order not accepted", cancelled: "Order cancelled" };
+// Saved orders may hold addons as plain names or objects without a name; never print "undefined".
+const addonText = (addons = []) => (addons || []).map((addon) => {
+  if (typeof addon === "string") return addon;
+  const name = addon?.name || addon?.label;
+  if (!name) return "";
+  return Number(addon.price) ? `${name} + ${formatCurrency(addon.price)}` : name;
+}).filter(Boolean).join(", ");
+
+const DietMark = ({ type }) => {
+  const tone = getItemTone(type);
+  if (tone === "neutral") return null;
+  return <span className={`tk-diet tk-diet--${tone}`} role="img" aria-label={type} title={type} />;
+};
+
 export const QrOrdering = () => {
   const { token } = useParams();
+  const cartRef = useRef(null);
+  const [cartInView, setCartInView] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -150,6 +168,14 @@ export const QrOrdering = () => {
     document.addEventListener("visibilitychange", refresh);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
   }, [token]);
+
+  useEffect(() => {
+    const node = cartRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setCartInView(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, context]);
 
   const categories = useMemo(() => Object.keys(groupByCategory(menuItems)), [menuItems]);
   const filteredMenuItems = useMemo(() => {
@@ -399,7 +425,7 @@ export const QrOrdering = () => {
 
   if (loading) {
     return (
-      <div className="cf-qr-page">
+      <div className="cf-qr-page tk-guest">
         <div className="cf-qr-shell">
           <div className="cf-qr-loading-card">
             <div className="cf-loading__spinner" />
@@ -413,7 +439,7 @@ export const QrOrdering = () => {
 
   if (error && !context) {
     return (
-      <div className="cf-qr-page">
+      <div className="cf-qr-page tk-guest">
         <div className="cf-qr-shell">
           <ApiErrorPanel
             action="Ask restaurant staff to regenerate the QR code or check whether QR ordering is enabled for this table."
@@ -426,33 +452,29 @@ export const QrOrdering = () => {
     );
   }
 
-  return (
-    <div className="cf-qr-page">
-      <div className="cf-qr-shell">
-        {context?.brand ? <QrBrandHeader brand={context.brand} title={context.business?.name || "Menu"} overline="Order from your table"
-          detail={`${context.table?.area_name ? `${context.table.area_name} | ` : ""}${context.table?.name ? `Table ${context.table.name}` : "Table order"}`} /> : <header className="cf-qr-header">
-          <div>
-            <div className="cf-page__overline">QR Ordering</div>
-            <h1>{context?.business?.name || "Menu"}</h1>
-            <p>
-              {context?.table?.area_name ? `${context.table.area_name} | ` : ""}
-              {context?.table?.name ? `Table ${context.table.name}` : "Table order"}
-            </p>
-          </div>
-        </header>}
-        <QrTableAssistance token={token} sessionKey={context?.table_session?.session_key} />
+  const tableLabel = `${context?.table?.area_name ? `${context.table.area_name} · ` : ""}${context?.table?.name ? `Table ${context.table.name}` : "Table order"}`;
+  const itemCount = cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+  const dietaryTypes = [...new Set(menuItems.map((item) => item.dietary_type).filter(Boolean))];
+  const showCart = () => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
+  return (
+    <div className="cf-qr-page tk-guest">
+      <div className="cf-qr-shell">
+        {context?.brand ? <QrBrandHeader brand={context.brand} title={context.business?.name || "Menu"} overline="Order from your table" detail={tableLabel} /> : (
+          <header className="tk-guest-head">
+            <p className="tk-guest-head__eyebrow">{tableLabel}</p>
+            <h1>{context?.business?.name || "Menu"}</h1>
+          </header>
+        )}
         {context?.ordering ? (
-          <div className={context.ordering.paused ? "cf-qr-error" : "cf-qr-success"}>
-            <strong>{context.ordering.paused ? "Ordering is paused" : "Ordering is open"}</strong>
-            <span>
-              {context.ordering.estimated_prep_minutes ? `${context.ordering.estimated_prep_minutes} min prep` : "Prep time varies"}
-              {context.ordering.min_order_total ? ` | Minimum ${formatCurrency(context.ordering.min_order_total)}` : ""}
-              {context.ordering.require_customer_phone ? " | Phone required" : ""}
-              {context.ordering.require_restaurant_approval ? " | Staff approval before kitchen" : ""}
-            </span>
+          <div className="tk-guest-meta" role="status">
+            <span className={context.ordering.paused ? "tk-guest-meta__state is-off" : "tk-guest-meta__state"}>{context.ordering.paused ? "Ordering is paused" : "Ordering is open"}</span>
+            {context.ordering.estimated_prep_minutes ? <span>About {context.ordering.estimated_prep_minutes} min</span> : null}
+            {context.ordering.min_order_total ? <span>Minimum {formatCurrency(context.ordering.min_order_total)}</span> : null}
           </div>
         ) : null}
+
+        <QrTableAssistance token={token} sessionKey={context?.table_session?.session_key} />
 
         {submittedOrder ? (
           <div className="cf-qr-success">
@@ -465,15 +487,13 @@ export const QrOrdering = () => {
         ) : null}
 
         {previousOrders.length ? (
-          <section className="cf-qr-cart" aria-label="Your orders this visit">
+          <section className="tk-guest-rounds" aria-label="Your orders this visit">
             <h2>Your orders this visit</h2>
-            <p>Each round is sent separately. Track a round to see its latest kitchen status.</p>
-            {previousOrders.map((entry) => <p key={entry.id}><a href={`/qr/orders/${entry.tracking_token}`}>Track order #{entry.id?.slice(-6)}</a></p>)}
+            <div>{previousOrders.map((entry) => <a key={entry.id} href={`/qr/orders/${entry.tracking_token}`}>Track order #{entry.id?.slice(-6)}</a>)}</div>
           </section>
         ) : null}
         {error ? <div className="cf-qr-error">{error}</div> : null}
-        {menuNotice ? <p role="status">{menuNotice}</p> : null}
-        <p className="cf-card__meta">Have an allergy? Check the item's food information and speak to staff.</p>
+        {menuNotice ? <p className="tk-guest-note" role="status">{menuNotice}</p> : null}
 
         <QrChefPicks brand={context?.brand} items={menuItems} onOpen={openItem} />
         <QrVideos brand={context?.brand} />
@@ -481,16 +501,20 @@ export const QrOrdering = () => {
         <main className="cf-qr-layout">
           <section className="cf-qr-menu">
             <div className="cf-qr-menu-tools">
-              <label>Food preference <select className="cf-select" value={dietaryFilter} onChange={(event) => setDietaryFilter(event.target.value)}>
-                <option value="">All food types</option>
-                {[...new Set(menuItems.map((item) => item.dietary_type).filter(Boolean))].map((type) => <option key={type} value={type}>{type}</option>)}
-              </select></label>
-              <input
-                className="cf-input"
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search menu"
-                value={searchTerm}
-              />
+              <div className="tk-guest-search">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                <input aria-label="Search menu" onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search dishes" type="search" value={searchTerm} />
+              </div>
+              {dietaryTypes.length > 1 ? (
+                <div className="tk-guest-chips" role="group" aria-label="Food preference">
+                  <button aria-pressed={!dietaryFilter} className={!dietaryFilter ? "is-active" : ""} onClick={() => setDietaryFilter("")} type="button">All food</button>
+                  {dietaryTypes.map((type) => (
+                    <button aria-pressed={dietaryFilter === type} className={dietaryFilter === type ? "is-active" : ""} key={type} onClick={() => setDietaryFilter(dietaryFilter === type ? "" : type)} type="button">
+                      <DietMark type={type} />{type}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div className="cf-qr-category-tabs">
                 <button className={activeCategory === "all" ? "is-active" : ""} onClick={() => setActiveCategory("all")} type="button">
                   All
@@ -509,32 +533,46 @@ export const QrOrdering = () => {
             </div>
             {Object.entries(groupedMenu).map(([category, items]) => (
               <div className="cf-qr-category" key={category}>
-                <h2>{category}</h2>
+                <h2>{category} <span>{items.length}</span></h2>
                 {items.map((item) => {
                   const quantity = Object.values(cart).filter((line) => line.product_id === item.id).reduce((sum, line) => sum + line.quantity, 0);
+                  const soldOut = item.qr_availability?.available === false;
+                  const onOffer = item.price_rule && Number(item.list_price) > Number(item.price);
                   return (
-                    <div className="cf-qr-menu-item" key={item.id}>
-                      <div className="cf-qr-menu-item__summary">
-                        <button type="button" className="cf-qr-menu-item__preview" aria-label={`View ${item.name} details`} onClick={() => openItem(item)}>
-                          <ProductPhoto source={item.image_url} name={item.name} size={72} />
-                          <span><strong>{item.name}</strong><span className={`cf-food-pill cf-food-pill--${getItemTone(item.dietary_type)}`}>{item.dietary_type || "Item"}</span></span>
+                    <article className={`tk-dish${soldOut ? " is-soldout" : ""}`} key={item.id}>
+                      <div className="tk-dish__text">
+                        <button type="button" className="tk-dish__name" aria-label={`View ${item.name} details`} onClick={() => openItem(item)}>
+                          <DietMark type={item.dietary_type} /><strong>{item.name}</strong>
                         </button>
-                        {item.description ? <p className="cf-qr-menu-item__description">{item.description}</p> : null}
+                        <div className="tk-dish__price">
+                          {onOffer ? <s>{formatCurrency(item.list_price)}</s> : null}
+                          <b>{formatCurrency(item.price)}</b>
+                          {item.price_rule ? <em>{item.price_rule.name}</em> : null}
+                        </div>
+                        {item.description ? <p className="tk-dish__desc">{item.description}</p> : null}
+                        {quantity > 0 ? <small className="tk-dish__count">{quantity} in your order</small> : null}
                       </div>
-                      <div className="cf-qr-menu-item__actions">
-                        <span>{item.price_rule && Number(item.list_price) > Number(item.price) ? <s style={{ opacity: 0.6, marginRight: 4 }}>{formatCurrency(item.list_price)}</s> : null}{formatCurrency(item.price)}</span>
-                        {item.price_rule ? <small>{item.price_rule.name}</small> : null}
-                        <button className="cf-qr-add-btn" disabled={item.qr_availability?.available === false} type="button" onClick={() => openItem(item)}>{item.qr_availability?.available === false ? "Sold out" : "Add"}</button>
-                        {quantity > 0 ? <small>{quantity} in your order</small> : null}
+                      <div className={`tk-dish__side${item.image_url ? " has-photo" : ""}`}>
+                        {item.image_url ? (
+                          <button type="button" className="tk-dish__photo" tabIndex={-1} aria-hidden="true" onClick={() => openItem(item)}>
+                            <ProductPhoto source={item.image_url} name={item.name} size={112} placeholder={false} />
+                          </button>
+                        ) : null}
+                        <button className="cf-qr-add-btn tk-dish__add" disabled={soldOut} type="button" onClick={() => openItem(item)}>{soldOut ? "Sold out" : "Add"}</button>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
             ))}
             {!filteredMenuItems.length ? (
-              <div className="cf-qr-empty">No menu items match your search.</div>
+              <div className="cf-qr-empty">
+                <strong>Nothing matches that.</strong>
+                <span>Try another word or clear the filters.</span>
+                <button type="button" onClick={() => { setSearchTerm(""); setDietaryFilter(""); setActiveCategory("all"); setOffersOnly(false); }}>Show the full menu</button>
+              </div>
             ) : null}
+            <p className="tk-guest-note">Have an allergy? Open a dish to see its food information, and tell our staff.</p>
           </section>
 
           {activeItem ? <QrItemSheet key={activeItem.id} item={activeItem} selection={selections[activeItem.id] || {}}
@@ -544,103 +582,115 @@ export const QrOrdering = () => {
             onSelection={(patch) => setProductSelection(activeItem.id, patch)} onAddon={(id) => toggleAddon(activeItem.id, id)}
             onModifier={(group, id) => toggleModifier(activeItem, group, id)}
             onClose={() => setActiveItemId(null)} onAdd={(quantity) => { if (updateQuantity(activeItem, quantity)) setActiveItemId(null); }} /> : null}
-          <aside className="cf-qr-cart">
+          <aside className="cf-qr-cart" ref={cartRef}>
             <div className="cf-qr-cart__header">
-              <h2>Your Order</h2>
-              <span>{cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0)} items</span>
+              <h2>Your order</h2>
+              <span>{itemCount} {itemCount === 1 ? "item" : "items"}</span>
             </div>
             {cartItems.length ? (
               cartItems.map((item) => (
                 <div className="cf-qr-cart__row" key={item.key}>
                   <span>
-                    {item.name} x {item.quantity}
-                    {item.variation ? ` (${item.variation})` : ""}
+                    <b className="tk-cart-name">{item.name} × {item.quantity}</b>
+                    {item.variation ? <small>{item.variation}</small> : null}
                     {item.modifiers?.length ? <small>Choices: {item.modifiers.map((option) => option.name).join(", ")}</small> : null}
-                    {item.kitchen_note ? <small>Kitchen request: {item.kitchen_note}</small> : null}
-                    {item.offer_name ? <small>Offer applied: {item.offer_name}</small> : null}
-                    <button type="button" onClick={() => setCart((current) => { const next = { ...current }; delete next[item.key]; return next; })}>Remove</button>
                     {item.addons?.length ? (
                       <small>{item.addons.map((addon) => `${addon.name} + ${formatCurrency(addon.price)}`).join(", ")}</small>
                     ) : null}
+                    {item.kitchen_note ? <small>Kitchen request: {item.kitchen_note}</small> : null}
+                    {item.offer_name ? <small>Offer applied: {item.offer_name}</small> : null}
+                    <button className="tk-cart-remove" type="button" onClick={() => setCart((current) => { const next = { ...current }; delete next[item.key]; return next; })}>Remove</button>
                   </span>
                   <strong>
                     {formatCurrency(Number(item.price || 0) * item.quantity)}
-                    <small>{formatCurrency(item.price)} each</small>
+                    {item.quantity > 1 ? <small>{formatCurrency(item.price)} each</small> : null}
                   </strong>
                 </div>
               ))
             ) : (
-              <div className="cf-qr-cart__empty">Add items from the menu.</div>
+              <div className="cf-qr-cart__empty">Your order is empty. Tap Add on any dish to start.</div>
             )}
-            <div className="cf-qr-cart__total">
-              <span>Items (offers already included)</span>
-              <strong>{formatCurrency(total)}</strong>
-            </div>
-            {cartItems.some((item) => item.offer_saving > 0) ? <p className="cf-card__meta">Offer savings already included: {formatCurrency(cartItems.reduce((sum, item) => sum + Math.round(Number(item.offer_saving || 0) * 100) * item.quantity, 0) / 100)}</p> : null}
-            {serviceCharge ? (
-              <div className="cf-qr-cart__total cf-qr-cart__total--muted">
-                <span>Service charge</span>
-                <strong>{formatCurrency(serviceCharge)}</strong>
-              </div>
+            {cartItems.length ? (
+              <>
+                <div className="cf-qr-cart__total cf-qr-cart__total--muted">
+                  <span>Items</span>
+                  <strong>{formatCurrency(total)}</strong>
+                </div>
+                {cartItems.some((item) => item.offer_saving > 0) ? <p className="tk-guest-saving">You save {formatCurrency(cartItems.reduce((sum, item) => sum + Math.round(Number(item.offer_saving || 0) * 100) * item.quantity, 0) / 100)} with offers</p> : null}
+                {serviceCharge ? (
+                  <div className="cf-qr-cart__total cf-qr-cart__total--muted">
+                    <span>Service charge</span>
+                    <strong>{formatCurrency(serviceCharge)}</strong>
+                  </div>
+                ) : null}
+                {estimatedTax > 0 ? (
+                  <div className="cf-qr-cart__total cf-qr-cart__total--muted" data-testid="qr-estimated-tax">
+                    <span>GST ({taxRate}%)</span>
+                    <strong>{formatCurrency(estimatedTax)}</strong>
+                  </div>
+                ) : null}
+                {orderingRules.tips_enabled ? (
+                  <label className="tk-guest-field"><span>Add a tip <small>(optional)</small></span>
+                    <input className="cf-input" min="0" placeholder="₹0" type="number" value={tipAmount} onChange={(event) => setTipAmount(event.target.value)} />
+                  </label>
+                ) : null}
+                <div className="cf-qr-cart__total tk-guest-grand">
+                  <span>{estimatedTax > 0 ? "Estimated total" : "Total"}</span>
+                  <strong>{formatCurrency(estimatedTotal)}</strong>
+                </div>
+                {estimatedTax > 0 ? <p className="tk-guest-fine">Your final bill comes from the restaurant and may differ if loyalty points or offers apply.</p> : null}
+
+                <div className="tk-guest-details">
+                  <p className="tk-guest-details__title">Your details</p>
+                  <input className="cf-input" aria-label="Your name" placeholder="Name (optional)" value={customerName} onChange={(event) => setCustomerName(event.target.value)} />
+                  <input
+                    className="cf-input"
+                    aria-label="Phone number"
+                    inputMode="numeric"
+                    maxLength="10"
+                    pattern="[0-9]{10}"
+                    placeholder={phoneRequired ? "10-digit phone number" : "Phone (optional)"}
+                    type="tel"
+                    value={customerPhone}
+                    onChange={(event) => setCustomerPhone(normalizePhone(event.target.value))}
+                  />
+                  {phoneVerificationRequired ? (
+                    <div className="cf-qr-verification">
+                      <button className="cf-btn cf-btn--secondary" disabled={verificationBusy || !isValidPhone(customerPhone)} onClick={requestPhoneVerification} type="button">
+                        {verificationToken ? "Resend code" : "Send code"}
+                      </button>
+                      <input
+                        className="cf-input"
+                        aria-label="Verification code"
+                        inputMode="numeric"
+                        maxLength="6"
+                        placeholder="6-digit code"
+                        value={otp}
+                        onChange={(event) => setOtp(String(event.target.value || "").replace(/\D/g, "").slice(0, 6))}
+                      />
+                      <button className="cf-btn cf-btn--secondary" disabled={verificationBusy || !verificationToken || phoneVerified} onClick={verifyPhone} type="button">
+                        {phoneVerified ? "Verified" : "Verify"}
+                      </button>
+                      {codeSentNotice && !phoneVerified ? <div className="tk-guest-fine" role="status">{codeSentNotice}</div> : null}
+                    </div>
+                  ) : null}
+                  <textarea className="cf-textarea" aria-label="Note for the restaurant" placeholder="Anything we should know? (optional)" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                </div>
+                {context?.ordering?.require_restaurant_approval ? <p className="tk-guest-fine">Our team confirms your order before it goes to the kitchen.</p> : null}
+                {orderBlockedReason ? <p className="tk-guest-blocked" role="status">{orderBlockedReason}</p> : null}
+              </>
             ) : null}
-            {orderingRules.tips_enabled ? (
-              <input
-                className="cf-input"
-                min="0"
-                placeholder="Tip optional"
-                type="number"
-                value={tipAmount}
-                onChange={(event) => setTipAmount(event.target.value)}
-              />
-            ) : null}
-            {estimatedTax > 0 ? (
-              <div className="cf-qr-cart__total cf-qr-cart__total--muted" data-testid="qr-estimated-tax">
-                <span>GST ({taxRate}%)</span>
-                <strong>{formatCurrency(estimatedTax)}</strong>
-              </div>
-            ) : null}
-            <div className="cf-qr-cart__total">
-              <span>{estimatedTax > 0 ? "Estimated total" : "Total"}</span>
-              <strong>{formatCurrency(estimatedTotal)}</strong>
-            </div>
-            {estimatedTax > 0 ? <p className="cf-card__meta">Your final bill comes from the restaurant and may differ if loyalty points or offers apply.</p> : null}
-            <input className="cf-input" placeholder="Name optional" value={customerName} onChange={(event) => setCustomerName(event.target.value)} />
-            <input
-              className="cf-input"
-              inputMode="numeric"
-              maxLength="10"
-              pattern="[0-9]{10}"
-              placeholder={phoneRequired ? "10-digit phone required" : "Phone optional"}
-              type="tel"
-              value={customerPhone}
-              onChange={(event) => setCustomerPhone(normalizePhone(event.target.value))}
-            />
-            {phoneVerificationRequired ? (
-              <div className="cf-qr-verification">
-                <button className="cf-btn cf-btn--secondary" disabled={verificationBusy || !isValidPhone(customerPhone)} onClick={requestPhoneVerification} type="button">
-                  {verificationToken ? "Resend Code" : "Send Code"}
-                </button>
-                <input
-                  className="cf-input"
-                  inputMode="numeric"
-                  maxLength="6"
-                  placeholder="OTP code"
-                  value={otp}
-                  onChange={(event) => setOtp(String(event.target.value || "").replace(/\D/g, "").slice(0, 6))}
-                />
-                <button className="cf-btn cf-btn--secondary" disabled={verificationBusy || !verificationToken || phoneVerified} onClick={verifyPhone} type="button">
-                  {phoneVerified ? "Verified" : "Verify"}
-                </button>
-                {codeSentNotice && !phoneVerified ? <div className="cf-card__meta" role="status">{codeSentNotice}</div> : null}
-              </div>
-            ) : null}
-            <textarea className="cf-textarea" placeholder="Table notes optional" value={notes} onChange={(event) => setNotes(event.target.value)} />
-            {orderBlockedReason && cartItems.length ? <div className="cf-card__meta">{orderBlockedReason}</div> : null}
-            <button className="cf-btn cf-btn--primary" disabled={submitting || !cartItems.length || Boolean(orderBlockedReason)} onClick={submitOrder} type="button">
+            <button className="cf-btn cf-btn--primary tk-guest-place" disabled={submitting || !cartItems.length || Boolean(orderBlockedReason)} onClick={submitOrder} type="button">
               {submitting ? "Sending..." : "Place Order"}
             </button>
           </aside>
         </main>
+        {cartItems.length && !cartInView ? (
+          <button className="tk-guest-cartbar" onClick={showCart} type="button" aria-label={`View your order: ${itemCount} items, ${formatCurrency(estimatedTotal)}`}>
+            <span><b>{itemCount} {itemCount === 1 ? "item" : "items"}</b><em>{formatCurrency(estimatedTotal)}</em></span>
+            <span>View order →</span>
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -691,7 +741,7 @@ export const QrOrderTracking = () => {
 
   if (loading) {
     return (
-      <div className="cf-qr-page">
+      <div className="cf-qr-page tk-guest">
         <div className="cf-qr-shell">
           <div className="cf-card__meta">Loading order...</div>
         </div>
@@ -701,7 +751,7 @@ export const QrOrderTracking = () => {
 
   if (error && !order) {
     return (
-      <div className="cf-qr-page">
+      <div className="cf-qr-page tk-guest">
         <div className="cf-qr-shell">
           <div className="cf-qr-title">Order unavailable</div>
           <div className="cf-card__meta">{error}</div>
@@ -712,7 +762,7 @@ export const QrOrderTracking = () => {
   }
 
   return (
-    <div className="cf-qr-page">
+    <div className="cf-qr-page tk-guest">
       <div className="cf-qr-shell">
         <header className="cf-qr-header">
           <div>
@@ -723,19 +773,25 @@ export const QrOrderTracking = () => {
         </header>
         {error ? <p role="status">Connection interrupted. Showing the last received status; reconnecting automatically.</p> : null}
         {menuToken ? <a className="cf-button" href={`/qr/${encodeURIComponent(menuToken)}`}>Add another round / return to menu</a> : null}
-        <div className="cf-qr-success">
-          <strong>Status: {String(order?.tracking?.status || order?.status || "pending").toUpperCase()}</strong>
-          <span>
-            {["rejected", "cancelled"].includes(order?.tracking?.status)
-              ? "This order will not be prepared. Please speak to the restaurant team if you need help."
-              : order?.tracking?.approval_status === "pending"
-              ? "Waiting for restaurant approval before it goes to the kitchen."
-              : order?.metadata?.estimated_prep_minutes
-              ? `Estimated prep time: ${order.metadata.estimated_prep_minutes} minutes`
-              : "The restaurant has received your order."}
-          </span>
-        </div>
-        <div className="cf-qr-tracking-steps">
+        {(() => {
+          const status = order?.tracking?.status || order?.status || "pending";
+          const declined = ["rejected", "cancelled"].includes(status);
+          return (
+            <div className={declined ? "cf-qr-error tk-track-status" : "cf-qr-success tk-track-status"}>
+              <strong>{TRACK_TITLES[status] || "Order received"}</strong>
+              <span>
+                {declined
+                  ? "This order will not be prepared. Please speak to the restaurant team if you need help."
+                  : order?.tracking?.approval_status === "pending"
+                  ? "Waiting for the restaurant to confirm it before it goes to the kitchen."
+                  : order?.metadata?.estimated_prep_minutes
+                  ? `Estimated prep time: ${order.metadata.estimated_prep_minutes} minutes`
+                  : "The restaurant has received your order."}
+              </span>
+            </div>
+          );
+        })()}
+        {["rejected", "cancelled"].includes(order?.tracking?.status || order?.status) ? null : <div className="cf-qr-tracking-steps">
           {["pending", "accepted", "preparing", "ready", "completed"].map((step, index, steps) => {
             const status = order?.tracking?.status || order?.status;
             const active = index <= steps.indexOf(status);
@@ -745,21 +801,19 @@ export const QrOrderTracking = () => {
               </div>
             );
           })}
-        </div>
+        </div>}
         <aside className="cf-qr-cart">
-          <h2>Order Items</h2>
+          <h2>Your items</h2>
           {(order?.items || []).map((item) => (
             <div className="cf-qr-cart__row" key={item.id}>
               <span>
-                {item.name} x {item.quantity}
-                {item.variation ? ` (${item.variation})` : ""}
-                {item.addons?.length ? (
-                  <small>{item.addons.map((addon) => `${addon.name} + ${formatCurrency(addon.price)}`).join(", ")}</small>
-                ) : null}
+                <b className="tk-cart-name">{item.name} × {item.quantity}</b>
+                {item.variation ? <small>{item.variation}</small> : null}
+                {addonText(item.addons) ? <small>{addonText(item.addons)}</small> : null}
               </span>
               <strong>
                 {formatCurrency(Number(item.price || 0) * Number(item.quantity || 1))}
-                <small>{formatCurrency(item.price)} each</small>
+                {Number(item.quantity) > 1 ? <small>{formatCurrency(item.price)} each</small> : null}
               </strong>
             </div>
           ))}

@@ -21,13 +21,13 @@ test("tracking keeps kitchen progress on a temporary failure and recovers automa
   const element = document.createElement("div"), root = createRoot(element);
   try {
     await act(async () => root.render(<QrOrderTracking />));
-    expect(element.textContent).toContain("Status: PREPARING");
+    expect(element.textContent).toContain("Being prepared");
     expect(element.querySelectorAll(".cf-qr-tracking-steps .is-active")).toHaveLength(3);
     await act(async () => { jest.advanceTimersByTime(5000); });
-    expect(element.textContent).toContain("Status: PREPARING");
+    expect(element.textContent).toContain("Being prepared");
     expect(element.textContent).toContain("Connection interrupted");
     await act(async () => { jest.advanceTimersByTime(5000); });
-    expect(element.textContent).toContain("Status: READY");
+    expect(element.textContent).toContain("Ready to serve");
     expect(element.textContent).not.toContain("Connection interrupted");
   } finally {
     await act(async () => root.unmount());
