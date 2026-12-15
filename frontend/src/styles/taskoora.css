@@ -886,3 +886,9 @@ div[hidden] { display: none !important; }
 :where(.cf-page) :where(button:not([class])):hover { border-color: #98a2b3; }
 :where(.cf-page) :where(button:not([class])):disabled { color: var(--cf-text-3); cursor: not-allowed; }
 .cf-grid-2 { align-items: start; }
+@media (max-width: 720px) {
+  .cf-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .cf-metric { padding: 14px !important; }
+  .cf-metric__value { font-size: 24px !important; }
+  .cf-metric__sub { font-size: 12px; }
+}
