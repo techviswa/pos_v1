@@ -11,7 +11,7 @@ import { ApiErrorPanel } from "./ApiErrorPanel";
  * Customer QR orders that wait for the restaurant's approval. Approving sends the order to the kitchen (KOT);
  * rejecting tells the customer on their tracking page. Updates live as new QR orders arrive.
  */
-export const QrInbox = ({ currency }) => {
+export const QrInbox = ({ currency, hideWhenEmpty = false }) => {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState(null);
   const [hidden, setHidden] = useState(false);
@@ -52,6 +52,7 @@ export const QrInbox = ({ currency }) => {
   };
 
   if (hidden) return null;
+  if (hideWhenEmpty && !error && !orders.length) return null;
 
   return (
     <section className="cf-card cf-card--padded" aria-label="QR orders waiting for approval">

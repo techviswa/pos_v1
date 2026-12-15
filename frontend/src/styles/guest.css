@@ -268,40 +268,6 @@
   color: #fff;
 }
 
-/* Food type mark: the familiar square with a dot (veg) or triangle (non-veg) */
-.tk-diet {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-  vertical-align: -2px;
-}
-.tk-diet::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.tk-diet--veg, .tk-diet--vegan { color: #15803d; }
-.tk-diet--egg { color: #ca8a04; }
-.tk-diet--nonveg { color: #b42318; }
-.tk-diet--nonveg::after {
-  width: 0;
-  height: 0;
-  border-radius: 0;
-  background: none;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
-  border-bottom: 6px solid currentColor;
-}
-
 /* Category + dishes */
 .tk-guest .cf-qr-category {
   padding: 18px 16px 4px;

@@ -23,14 +23,12 @@ export function AdmincoreSyncHealth() {
     catch (failure) { setError(getApiErrorMessage(failure, "Unable to request reconciliation")); }
     finally { setBusy(false); }
   };
-  return <div className="cf-card cf-card--padded" style={{ marginBottom: 20 }} aria-label="AdminCore synchronisation">
-    <strong>AdminCore synchronisation</strong>
+  // Owners only see this when head-office sync needs action; healthy or unreachable status stays out of the way.
+  if (!status?.configured || !(Number(status.unresolved_failures) > 0)) return null;
+  return <div className="cf-card cf-card--padded tk-sync-alert" style={{ marginBottom: 20 }} aria-label="Head office sync">
+    <strong>Some records have not reached head office</strong>
     {error ? <p role="alert">{error} <button className="cf-btn cf-btn--small" onClick={refresh}>Retry status</button></p> : null}
-    {status ? <>
-      <p>{!status.configured ? "Connection not configured." : `${status.pending_notifications} notifications pending · ${status.unresolved_failures} unresolved failures`}</p>
-      {status.unresolved_failures > 0 ? <p>Affected: {status.resources.join(", ")}. {canReconcile && <button className="cf-btn cf-btn--small" disabled={busy} onClick={reconcile}>Reconcile current data</button>}</p> : null}
-      {status.reconciliations?.length ? <p>{status.reconciliations.filter((row) => row.verified).length} of {status.reconciliations.length} reconciliation imports verified.</p> : null}
-      <small>Notifications accepted by AdminCore may still be importing. Historical failures are retained for audit.</small>
-    </> : !error ? <p>Checking sync status…</p> : null}
+    <p>{status.unresolved_failures} {Number(status.unresolved_failures) === 1 ? "update needs" : "updates need"} to be sent again ({status.resources.join(", ")}). Your sales and bills here are safe.</p>
+    {canReconcile ? <p><button className="cf-btn cf-btn--small cf-btn--primary" disabled={busy} onClick={reconcile}>{busy ? "Sending…" : "Send again"}</button></p> : null}
   </div>;
 }

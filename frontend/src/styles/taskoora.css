@@ -582,3 +582,180 @@ html { -webkit-tap-highlight-color: transparent; }
   .cf-topbar__meta, .cf-topbar__name { display: none; }
   .cf-metric__value { font-size: 26px; }
 }
+
+/* Food type mark: the familiar square with a dot (veg) or triangle (non-veg) */
+.tk-diet {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  vertical-align: -2px;
+}
+.tk-diet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tk-diet--veg, .tk-diet--vegan { color: #15803d; }
+.tk-diet--egg { color: #ca8a04; }
+.tk-diet--nonveg { color: #b42318; }
+.tk-diet--nonveg::after {
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-bottom: 6px solid currentColor;
+}
+
+
+/* ---------- Billing: order bar, quick tables, category chips, product cards ---------- */
+.tk-order-setup { display: grid; gap: 12px; margin-bottom: 16px; }
+.tk-order-setup__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius-lg, 10px);
+  background: #fff;
+}
+.tk-order-setup__bar .cf-billing-services { display: inline-flex; gap: 4px; padding: 3px; margin: 0; border-radius: 9px; background: #f2f4f7; }
+.tk-order-setup__bar .cf-billing-services .cf-btn { min-height: 32px; border: 0; box-shadow: none; }
+.tk-order-setup__bar .cf-billing-services .cf-btn--secondary { background: transparent; color: var(--cf-text-2); }
+.tk-order-setup__bar .cf-billing-services .cf-btn--primary { background: #0a0a0b; color: #fff; }
+.tk-order-setup__summary { flex: 1 1 160px; min-width: 0; color: var(--cf-text-2); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-order-setup .cf-quick-order-grid[hidden] { display: none; }
+.tk-quick-tables { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-quick-table {
+  position: relative;
+  min-width: 44px;
+  height: 34px;
+  padding: 0 10px 0 20px;
+  border: 1px solid var(--cf-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--cf-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tk-quick-table::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #17b26a;
+}
+.tk-quick-table.is-reserved::before { background: #f79009; }
+.tk-quick-table.is-occupied::before { background: #f04438; }
+.tk-quick-table:hover { border-color: var(--cf-blue); }
+.tk-quick-table.is-selected { border-color: var(--cf-blue); background: var(--cf-blue); color: #fff; }
+.tk-quick-table.is-selected::before { background: #fff; }
+
+.cf-billing__toolbar-title .tk-count { margin-left: 6px; color: var(--cf-text-3); font-size: 13px; font-weight: 600; }
+.tk-cat-chips { display: flex; gap: 6px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.tk-cat-chips::-webkit-scrollbar { display: none; }
+.tk-cat-chips button {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--cf-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cf-text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tk-cat-chips button:hover { border-color: #98a2b3; }
+.tk-cat-chips button.is-active { border-color: #0a0a0b; background: #0a0a0b; color: #fff; }
+
+.cf-product-card { display: flex; flex-direction: column; gap: 4px; min-height: 104px; text-align: left; }
+.cf-product-card__top { align-items: center; min-height: 18px; }
+.cf-product-card__name { font-size: 14px; line-height: 1.35; }
+.cf-product-card__price { margin-top: auto; font-size: 15px; }
+.cf-product-card__count { padding: 2px 8px; border-radius: 999px; background: var(--cf-blue); color: #fff; font-size: 11px; font-weight: 700; }
+.cf-product-card__count--warn { background: #fef3f2; color: #b42318; }
+.cf-billing__toolbar { gap: 16px; }
+.cf-billing__toolbar-title { flex: none; }
+.cf-billing__search-controls { flex: 1 1 auto; justify-content: flex-end; }
+.cf-billing__search-controls > .cf-search { flex: 0 1 360px; width: auto; }
+.cf-product-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.cf-billing__products .cf-product-card__cat { font-size: 10px; letter-spacing: 0.06em; }
+.cf-cart__empty span:first-child { color: var(--cf-text); font-size: 15px; font-weight: 700; }
+@media (max-width: 720px) {
+  .cf-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cf-billing__search-controls > .cf-search { flex: 1 1 auto; }
+  .tk-order-setup__bar { padding: 10px; }
+}
+.tk-till-cartbar { display: none; }
+@media (max-width: 720px) {
+  .tk-till-cartbar {
+    position: fixed;
+    z-index: 30;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: var(--cf-blue);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 10px 30px rgb(0 45 245 / 0.35);
+  }
+  .tk-till-cartbar > span:first-child { display: grid; line-height: 1.2; }
+  .tk-till-cartbar b { font-size: 12px; font-weight: 600; opacity: 0.85; }
+  .tk-till-cartbar em { font-size: 16px; font-style: normal; font-weight: 800; }
+  .cf-billing__products { padding-bottom: 88px; }
+}
+
+/* Dashboard greeting */
+button.cf-badge { border: 0; cursor: pointer; font-family: inherit; }
+.cf-dashboard-hero__chips { align-items: center; }
+.cf-dashboard-hero .cf-page__overline { margin-bottom: 6px; }
+.tk-sync-alert { border-color: #fedf89; background: #fffcf5; }
+.tk-sync-alert p { margin: 6px 0 0; color: var(--cf-text-2); font-size: 13px; }
+.cf-metric--button { display: flex; flex-direction: column; justify-content: flex-start; }
+.cf-metrics { align-items: stretch; }
+
+/* First-run checklist */
+.tk-setup { margin-bottom: 20px; padding: 20px 22px; border: 1px solid var(--cf-border); border-radius: var(--cf-radius-lg, 10px); background: #fff; }
+.tk-setup__head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.tk-setup__head h2 { margin: 0; font-family: var(--tk-font-display); font-size: 18px; font-weight: 800; }
+.tk-setup__head p { margin: 4px 0 0; color: var(--cf-text-2); font-size: 13px; }
+.tk-setup__hide { padding: 4px 8px; border: 0; background: none; color: var(--cf-text-3); font: inherit; font-size: 13px; cursor: pointer; }
+.tk-setup__hide:hover { color: var(--cf-text); }
+.tk-setup__bar { height: 6px; margin: 14px 0 6px; border-radius: 999px; background: #eef0f3; overflow: hidden; }
+.tk-setup__bar span { display: block; height: 100%; border-radius: inherit; background: var(--cf-blue); transition: width 0.3s ease; }
+.tk-setup__steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.tk-setup__steps li { display: grid; grid-template-columns: 28px 1fr; gap: 4px 12px; align-items: start; padding: 14px; border: 1px solid var(--cf-border); border-radius: 10px; }
+.tk-setup__steps li > button { grid-column: 2; justify-self: start; margin-top: 8px; }
+.tk-setup__steps strong { display: block; font-size: 14px; }
+.tk-setup__steps small { display: block; margin-top: 2px; color: var(--cf-text-3); font-size: 12px; line-height: 1.45; }
+.tk-setup__mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #f2f4f7; color: var(--cf-text-2); font-size: 13px; font-weight: 700; }
+.tk-setup__steps li.is-done { background: #fafafa; }
+.tk-setup__steps li.is-done .tk-setup__mark { background: var(--cf-blue); color: #fff; }
+.tk-setup__steps li.is-done strong { color: var(--cf-text-3); text-decoration: line-through; }

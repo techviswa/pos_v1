@@ -347,6 +347,11 @@ const getDashboardStats = async (tenantId, outletId = null, period = "all", { de
     prisma.user.count({ where: { businessId: business.id, active: true, role: { name: { equals: "Cashier", mode: "insensitive" } }, ...(outletId ? { OR: [{ outletAssignments: { none: {} } }, { outletAssignments: { some: { outletId } } }] } : {}) } }),
   ]);
   const recipes = await recipeAnalytics({ businessId: business.id, outletId, invoiceCounts: selected.product_bills, period: { start: periodBounds.gte, end: periodBounds.lt } });
+  // First-run checklist on the dashboard: counts of what the business has set up so far.
+  const [tableCount, staffCount] = await Promise.all([
+    prisma.diningTable.count({ where: { businessId: business.id, active: true } }),
+    prisma.user.count({ where: { businessId: business.id, active: true } }),
+  ]);
   const inventorySummary = { at_risk_items: kitchen.low_stock_items, expiry_alerts: kitchen.central_inventory.filter((row) => row.expiry_date && daysBetween(row.expiry_date) <= 14), total_wastage_last_30_days: kitchen.central_inventory.reduce((sum, row) => sum + row.wastage_last_30_days, 0) };
   const onlineOrders = online.filter(({ raw }) => getBillChannel(normalizeBill(raw)) === "online").map(({ record }) => record);
   // Profit per listed bill, with the same rules as Reports and the totals above.
@@ -385,6 +390,7 @@ const getDashboardStats = async (tenantId, outletId = null, period = "all", { de
     low_stock_products: lowStockProducts,
     top_selling: all.items,
     cashier_count: cashierCount,
+    setup: { products: products.length, tables: tableCount, staff: staffCount, bills: all.bills || 0 },
     total_revenue: all.revenue,
     revenue_summary: { net_sales: all.net_sales, goods_cost: all.goods_cost, gross_profit: all.gross_profit, margin_percent: all.margin_percent, items_without_cost: all.items_without_cost },
     revenue_detail: {

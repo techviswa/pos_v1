@@ -253,6 +253,14 @@ export const Billing = () => {
   const hasLoadedProductsRef = useRef(false);
   const lastFetchedMenuContextRef = useRef("");
   const fulfillmentSectionRef = useRef(null);
+  const [tillCartInView, setTillCartInView] = useState(false);
+  useEffect(() => {
+    const node = document.getElementById("billing-cart");
+    if (!node || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setTillCartInView(entry.isIntersecting), { threshold: 0.2 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, selectedOutletId, loadError]);
   const {
     orderMeta,
     setOrderMeta,
@@ -1216,11 +1224,6 @@ export const Billing = () => {
             <button className="cf-btn cf-btn--primary" disabled={repeating} onClick={reuseBillItems}>{repeating ? 'Reviewing items…' : 'Use items for this sale'}</button>
             <button className="cf-btn cf-btn--secondary" onClick={() => navigate(location.pathname, { replace: true, state: null })}>Cancel</button>
           </section>}
-          {user?.assigned_outlets?.length ? (
-            <div className="cf-page__overline" style={{ marginBottom: 12 }}>
-              Outlet Rights: {user.assigned_outlets.map((outlet) => outlet.name).join(", ")}
-            </div>
-          ) : null}
           <BillingFulfillmentSection
             hasCartItems={Object.keys(cart).length > 0}
             allowedModes={allowedModes}
@@ -1259,7 +1262,7 @@ export const Billing = () => {
             todayDateValue={todayDateValue}
           />
           <div className="cf-billing__toolbar">
-            <div className="cf-billing__toolbar-title">Products <button type="button" className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => fulfillmentSectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })}>Order details</button></div>
+            <div className="cf-billing__toolbar-title">Menu <span className="tk-count">{visibleProducts.length}</span></div>
             <div className="cf-billing__search-controls">
               <input
                 className="cf-search"
@@ -1281,16 +1284,15 @@ export const Billing = () => {
                 placeholder="Search or scan a barcode..."
                 value={search}
               />
-              <select className="cf-select" aria-label="Product category" onChange={(event) => setCategory(event.target.value)} value={category}>
-                <option value="">All</option>
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+
             </div>
           </div>
+          {categories.length > 1 ? (
+            <div className="tk-cat-chips" role="group" aria-label="Product category">
+              <button type="button" aria-pressed={!category} className={!category ? "is-active" : ""} onClick={() => setCategory("")}>All</button>
+              {categories.map((item) => <button type="button" key={item} aria-pressed={category === item} className={category === item ? "is-active" : ""} onClick={() => setCategory(category === item ? "" : item)}>{item}</button>)}
+            </div>
+          ) : null}
           {!ingredientStockKnown && <p className="cf-card__meta" role="status">Ingredient availability is not verified. Stock is checked again when the bill is submitted.</p>}
 
           <div className="cf-product-grid">
@@ -1322,14 +1324,9 @@ export const Billing = () => {
                 }
               >
                 <div className="cf-product-card__top">
-                  <div className="cf-product-card__cat">
-                    {product.category || "Other"}
-                    <span className={`cf-badge ${product.dietary_type === "Non Veg" ? "cf-badge--red" : "cf-badge--green"}`} style={{ marginLeft: 6 }}>
-                      {product.dietary_type || "Veg"}
-                    </span>
-                  </div>
+                  <span className={`tk-diet tk-diet--${String(product.dietary_type || "Veg").toLowerCase().includes("non") ? "nonveg" : String(product.dietary_type || "").toLowerCase().includes("egg") ? "egg" : "veg"}`} role="img" aria-label={product.dietary_type || "Veg"} title={product.dietary_type || "Veg"} />
                   {cartProductCounts[product.id] ? (
-                    <span className="cf-product-card__count">In bill: {cartProductCounts[product.id]}</span>
+                    <span className="cf-product-card__count">{cartProductCounts[product.id]} in bill</span>
                   ) : product.active === false ? (
                     <span className="cf-product-card__count cf-product-card__count--warn">Disabled</span>
                   ) : Number(product.stock || 0) <= Number(cartStockUse[product.id] || 0) ? (
@@ -1349,22 +1346,22 @@ export const Billing = () => {
                 </div>
                 {(product.variation_options?.length || product.addon_options?.length) ? (
                   <div className="cf-product-card__cat" style={{ marginTop: 6 }}>
-                    {(product.variation_options?.length || 0) ? `${product.variation_options.length} variations` : ""}
+                    {(product.variation_options?.length || 0) ? `${product.variation_options.length} ${product.variation_options.length === 1 ? "size" : "sizes"}` : ""}
                     {(product.variation_options?.length && product.addon_options?.length) ? " · " : ""}
-                    {(product.addon_options?.length || 0) ? `${product.addon_options.length} add-ons` : ""}
+                    {(product.addon_options?.length || 0) ? `${product.addon_options.length} ${product.addon_options.length === 1 ? "extra" : "extras"}` : ""}
                   </div>
                 ) : null}
-                <div className={`cf-product-card__stock ${product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD ? "is-low" : ""}`}>
-                  {product.active === false
-                    ? "Disabled for billing"
-                    : Number(product.stock || 0) <= Number(cartStockUse[product.id] || 0)
-                    ? "Unavailable for billing"
-                    : hasLowIngredientWarning
-                    ? `Low ingredients: ${lowIngredientWarning.slice(0, 2).join(", ")}`
-                    : product.stock <= LOW_STOCK_THRESHOLD
-                      ? `Only ${product.stock} left`
-                      : `Stock: ${product.stock}`}
-                </div>
+                {product.active === false || Number(product.stock || 0) <= Number(cartStockUse[product.id] || 0) || hasLowIngredientWarning || product.stock <= LOW_STOCK_THRESHOLD ? (
+                  <div className={`cf-product-card__stock ${product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD ? "is-low" : ""}`}>
+                    {product.active === false
+                      ? "Disabled for billing"
+                      : Number(product.stock || 0) <= Number(cartStockUse[product.id] || 0)
+                      ? "Unavailable for billing"
+                      : hasLowIngredientWarning
+                      ? `Low ingredients: ${lowIngredientWarning.slice(0, 2).join(", ")}`
+                      : `Only ${product.stock} left`}
+                  </div>
+                ) : null}
               </button>
                 );
               })()
@@ -1374,6 +1371,15 @@ export const Billing = () => {
 
         </div>
 
+        {cartEntries.length && !tillCartInView ? (() => {
+          const count = cartEntries.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0);
+          return (
+            <a className="tk-till-cartbar" href="#billing-cart" aria-label={`View cart: ${count} ${count === 1 ? "item" : "items"}, ${formatCurrency(total, settings.currency)}`}>
+              <span><b>{count} {count === 1 ? "item" : "items"}</b><em>{formatCurrency(total, settings.currency)}</em></span>
+              <span>View cart →</span>
+            </a>
+          );
+        })() : null}
         <div className="cf-billing__sidebar" id="billing-cart">
           <div className="cf-cart__header">
             <span className="cf-cart__title">Cart</span>
@@ -1387,8 +1393,8 @@ export const Billing = () => {
           <div className="cf-cart__scroll">
             {!cartEntries.length ? (
               <div className="cf-cart__empty">
-                <span>Cart is empty</span>
-                <span>Add products to start a bill.</span>
+                <span>No items yet</span>
+                <span>Tap a dish on the left to start this bill.</span>
               </div>
             ) : (
               cartEntries.map(({ key, product, quantity, unitPrice, displayName, variation, addons }) => (
@@ -1569,7 +1575,7 @@ export const Billing = () => {
               </select>
             </div>
             <button className="cf-btn cf-btn--primary cf-btn--full" disabled={!cartEntries.length || !allowedModes?.[orderMeta.fulfillment_mode]} onClick={generateBill} type="button">
-              Generate Bill -&gt;
+              Generate bill
             </button>
           </div>
         </div>

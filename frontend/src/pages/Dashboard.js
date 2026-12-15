@@ -12,15 +12,17 @@ import { ApiErrorPanel } from "../components/ApiErrorPanel";
 import { SalesVisuals } from "../core/reports/SalesVisuals";
 import { AdmincoreSyncHealth } from "../components/AdmincoreSyncHealth";
 import { formatQuantity } from "../lib/quantity";
+import { useAuth } from "../contexts/AuthContext";
+import { SetupChecklist } from "../components/SetupChecklist";
 
 
 export const Dashboard = () => {
   const { settings } = useUi();
+  const { user } = useAuth();
   const { selectedOutlet, selectedOutletId } = useActiveOutlet();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
-  const [admincoreLink, setAdmincoreLink] = useState(null);
   const [loadErrorShown, setLoadErrorShown] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const requestId = useRef(0);
@@ -55,31 +57,6 @@ export const Dashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedOutletId]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchAdmincoreLink = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/api/admincore/health`, {
-          withCredentials: true,
-        });
-        if (isMounted && response.data?.connected && response.data?.admincore_reachable) {
-          setAdmincoreLink(response.data);
-        }
-      } catch (_error) {
-        if (isMounted) {
-          setAdmincoreLink(null);
-        }
-      }
-    };
-
-    void fetchAdmincoreLink();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const topSelling = stats?.top_selling || [];
   const recentBills = stats?.recent_bills || [];
   const lowStock = stats?.low_stock_products || [];
@@ -95,40 +72,40 @@ export const Dashboard = () => {
   const metrics = [
     {
       id: "sales",
-      label: "Sales Today",
+      label: "Sales today",
       value: formatCurrency(stats?.total_sales_today || 0, settings.currency),
       sub: `${stats?.bills_count_today || 0} bills processed today`,
       variant: "is-up",
     },
     {
       id: "online",
-      label: "Online Orders",
+      label: "Online orders",
       value: `${stats?.online_orders_count || 0}`,
       sub: `${formatCurrency(stats?.online_sales || 0, settings.currency)} booked from delivery and web channels`,
     },
     {
       id: "inventory",
-      label: "Inventory Watch",
+      label: "Stock alerts",
       value: `${inventorySummary.at_risk_count || 0}`,
       sub: `${inventorySummary.expiry_alert_count || 0} expiry alerts, ${inventorySummary.wastage_last_30_days || 0} wastage in 30d`,
       variant: (inventorySummary.at_risk_count || 0) > 0 ? "is-warn" : "",
     },
     {
       id: "recipes",
-      label: "Recipe Control",
+      label: "Recipes",
       value: `${recipeAnalytics.recipe_product_count || 0}`,
       sub: `${recipeAnalytics.blocked_product_count || 0} blocked by ingredients, ${recipeAnalytics.recipe_coverage_percent || 0}% menu recipe-tracked`,
       variant: (recipeAnalytics.blocked_product_count || 0) > 0 ? "is-warn" : "",
     },
     {
       id: "outlets",
-      label: "Outlet Operations",
+      label: "Outlets",
       value: `${centralKitchen.overview?.total_outlets || 0}`,
       sub: `${centralKitchen.overview?.open_purchase_orders || 0} open POs, ${centralKitchen.overview?.scheduled_routes || 0} active routes`,
     },
     {
       id: "revenue",
-      label: "All-time Sales",
+      label: "All-time sales",
       value: formatCurrency(stats?.total_revenue || 0, settings.currency),
       sub: Number(stats?.revenue_summary?.goods_cost || 0) > 0
         ? `${formatCurrency(stats?.revenue_summary?.gross_profit || 0, settings.currency)} gross profit at ${Number(stats?.revenue_summary?.margin_percent || 0).toFixed(1)}% margin (excl. GST)${Number(stats?.revenue_summary?.items_without_cost || 0) > 0 ? ` · ${stats.revenue_summary.items_without_cost} item(s) sold without a cost` : ""}`
@@ -155,28 +132,26 @@ export const Dashboard = () => {
   return (
     <Layout title={selectedOutlet ? `Dashboard · ${selectedOutlet.name}` : "Dashboard"}>
       <div className="cf-page" data-testid="dashboard-page">
-        <div className="cf-page__overline">Single Screen Monitoring</div>
-
         <div className="cf-dashboard-hero">
           <div>
-            <h1>Single Dashboard Monitoring</h1>
+            <div className="cf-page__overline">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div>
+            <h1>{(() => { const hour = new Date().getHours(); return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"; })()}{user?.name ? `, ${String(user.name).split(" ")[0]}` : ""}</h1>
             <p>
-              Accept orders, monitor inventory, track routes, review outlet-wise sales, and spot issues across your
-              bakery operation from one screen.
+              {formatCurrency(stats?.total_sales_today || 0, settings.currency)} in sales from {stats?.bills_count_today || 0} {Number(stats?.bills_count_today || 0) === 1 ? "bill" : "bills"} today
+              {selectedOutlet ? ` at ${selectedOutlet.name}` : " across your outlets"}.
             </p>
           </div>
           <div className="cf-dashboard-hero__chips">
-            {admincoreLink ? (
-              <span className="cf-badge cf-badge--green">AdminCore reachable</span>
-            ) : null}
-            <span className="cf-badge cf-badge--blue">{centralKitchen.overview?.restocks_this_week || 0} restocks this week</span>
-            <span className="cf-badge cf-badge--green">{stats?.cashier_count || 0} active cashier accounts</span>
-            <span className="cf-badge cf-badge--amber">{inventorySummary.expiry_alert_count || 0} expiry alerts</span>
+            {Number(inventorySummary.expiry_alert_count || 0) > 0 ? <button type="button" className="cf-badge cf-badge--amber" onClick={() => navigate("/dashboard/inventory")}>{inventorySummary.expiry_alert_count} expiry {Number(inventorySummary.expiry_alert_count) === 1 ? "alert" : "alerts"}</button> : null}
+            {Number(inventorySummary.at_risk_count || 0) > 0 ? <button type="button" className="cf-badge cf-badge--red" onClick={() => navigate("/dashboard/inventory")}>{inventorySummary.at_risk_count} low-stock {Number(inventorySummary.at_risk_count) === 1 ? "item" : "items"}</button> : null}
+            <button type="button" className="cf-btn cf-btn--primary cf-btn--small" onClick={() => navigate("/billing")}>New bill</button>
+            <button type="button" className="cf-btn cf-btn--secondary cf-btn--small" onClick={() => navigate("/reports")}>Reports</button>
           </div>
         </div>
 
+        <SetupChecklist setup={stats?.setup} businessId={user?.business_id} canSetUp={["owner", "manager"].includes(String(user?.role || "").toLowerCase())} />
         <AdmincoreSyncHealth />
-        <QrInbox currency={settings.currency} />
+        <QrInbox currency={settings.currency} hideWhenEmpty />
 
         <div className="cf-metrics">
           {metrics.map((metric) => (
@@ -193,7 +168,7 @@ export const Dashboard = () => {
           rows={stats.sales_charts.rows}
           modes={stats.sales_charts.modes}
           currency={settings.currency}
-          periodLabel={`${selectedOutlet?.name || "Accessible outlets"} · ${stats.sales_charts.from} to ${stats.sales_charts.to} · UTC calendar days`}
+          periodLabel={`${selectedOutlet?.name || "Accessible outlets"} · ${stats.sales_charts.from} to ${stats.sales_charts.to} · days in ${stats.sales_charts.timezone || "business time"}`}
           products={topSelling.map((row) => ({ name: row.name, value: row.quantity }))}
           productBasis="quantity"
           productDescription="All-time units sold. This ranking uses a longer period than the 30-day trend above."
